@@ -509,6 +509,20 @@
         }
 
         async function loadVisitStats() {
+            // The side panels each have their own endpoint and none reads
+            // cachedStats, so fire them NOW, alongside the main stats call,
+            // rather than after it (2026-12-04 — they used to wait in the
+            // finally below, adding their time on top of the stats call's).
+            //   - Return-players audit: date-scoped, independent of the
+            //     window tabs.
+            //   - First-time-player funnel.
+            //   - Engagement follows the window tabs but aggregates
+            //     server-side, and Retention scopes by cohort day, so both
+            //     must RE-FETCH rather than re-render off cachedStats.
+            loadReturning();
+            loadFirstRunStats();
+            loadEngagement();
+            loadRetention();
             try {
                 const res = await fetch(`${GAME_API_URL}/admin/visits/stats?_=${Date.now()}`, {
                     headers: { 'Authorization': `Bearer ${token}` }
@@ -547,19 +561,6 @@
             } catch (e) {
                 document.getElementById('visitStats').innerHTML =
                     '<div style="color: #f55;">Network error: ' + escapeHtml(e.message || e) + '</div>';
-            } finally {
-                // Return-players audit is a separate, date-scoped fetch; run it
-                // on every stats load (initial + auto-refresh) so it stays
-                // current. Independent of the window tabs above.
-                loadReturning();
-                // First-time-player funnel is its own endpoint too — refresh
-                // it on the same cadence.
-                loadFirstRunStats();
-                // Engagement follows the window tabs but aggregates
-                // server-side, and Retention scopes by cohort day, so both
-                // must RE-FETCH rather than re-render off cachedStats.
-                loadEngagement();
-                loadRetention();
             }
         }
 
