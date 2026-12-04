@@ -218,6 +218,7 @@
                     <div id="visitDevices"></div>
                     <div id="visitOS"></div>
                     <div id="visitShares"></div>
+                    <div id="visitShareArrivals"></div>
                     <div id="visitShareSource"></div>
                     <div id="visitCredits"></div>
                     <div id="visitDonate"></div>
@@ -564,6 +565,7 @@
                 renderDeviceBreakdown();
                 renderOsBreakdown();
                 renderShareBreakdown();
+                renderShareArrivals();
                 renderShareSource();
                 renderCreditsBreakdown();
                 renderDonate();
@@ -598,7 +600,7 @@
             document.querySelectorAll('.window-tab').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
             currentWindow = win;
-            if (cachedStats) { renderSummary(); renderOnsiteFunnel(); renderShareSource(); renderSolveAudio(); }
+            if (cachedStats) { renderSummary(); renderOnsiteFunnel(); renderShareSource(); renderShareArrivals(); renderSolveAudio(); }
             if (cachedFirstRun) renderFirstRun();
             // Engagement aggregates server-side, so a tab change has to
             // RE-FETCH — there is no windowed field on cachedEngagement to
@@ -847,6 +849,64 @@
         // traffic that landed and left without touching a tile, which is the
         // number a buy lives or dies on. The whole block is hidden when no
         // campaign has ever been tagged (the normal state between buys).
+        // ── Visits from shares (2026-12-04) ──
+        // The INBOUND side of sharing: people who arrived through a link a
+        // player shared, per platform. The game tags each shared link with
+        // ?via=<platform>; Share Platforms (above) is the outbound side.
+        // Follows the window tabs. Only links shared after the 2026-12-04
+        // game release carry the tag, so older shares still read as plain
+        // referrer / direct visits.
+        function renderShareArrivals() {
+            const el = document.getElementById('visitShareArrivals');
+            if (!el) return;
+            const all  = (cachedStats && cachedStats.share_arrivals) || null;
+            const key  = currentWindow === 'lifetime' ? 'total' : currentWindow;
+            const rows = (all && all[key]) || [];
+            const winLabel = currentWindow === 'lifetime' ? 'lifetime' : 'last ' + currentWindow;
+            let html = '<h3 style="margin:0 0 10px;color:var(--primary);">> Visits from Shares</h3>';
+            if (!all) {
+                html += '<div style="color:var(--text-dim);font-size:12px;">Waiting for the API update.</div>';
+                el.innerHTML = html;
+                return;
+            }
+            if (rows.length === 0) {
+                html += `<div style="color:var(--text-dim);font-size:12px;">No one has arrived through a shared link (${winLabel}).</div>`;
+                el.innerHTML = html;
+                return;
+            }
+            html += `<div style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">People who opened a shared link (${winLabel}), by the platform it was shared on.</div>`;
+            html += '<table style="width:100%;border-collapse:collapse;">';
+            html += '<tr style="border-bottom:1px solid var(--primary);">'
+                 +  '<th style="text-align:left;padding:5px;">Platform</th>'
+                 +  '<th style="text-align:right;padding:5px;" title="page loads from a shared link, including people who left without playing">Loads</th>'
+                 +  '<th style="text-align:right;padding:5px;" title="loads that interacted enough to create a visit row">Visits</th>'
+                 +  '<th style="text-align:right;padding:5px;">Started</th>'
+                 +  '<th style="text-align:right;padding:5px;">Finished</th>'
+                 +  '</tr>';
+            let tl = 0, tv = 0, ts = 0, tf = 0;
+            rows.forEach(r => {
+                tl += r.loads; tv += r.visits; ts += r.started; tf += r.finished;
+                html += `<tr style="border-bottom:1px solid rgba(255,255,255,0.1);">
+                    <td style="padding:5px;color:var(--text-dim);">${escapeHtml(r.platform)}</td>
+                    <td style="text-align:right;padding:5px;">${r.loads}</td>
+                    <td style="text-align:right;padding:5px;">${r.visits}</td>
+                    <td style="text-align:right;padding:5px;">${r.started}</td>
+                    <td style="text-align:right;padding:5px;">${r.finished}</td>
+                </tr>`;
+            });
+            if (rows.length > 1) {
+                html += `<tr style="font-weight:bold;">
+                    <td style="padding:5px;">Total</td>
+                    <td style="text-align:right;padding:5px;">${tl}</td>
+                    <td style="text-align:right;padding:5px;">${tv}</td>
+                    <td style="text-align:right;padding:5px;">${ts}</td>
+                    <td style="text-align:right;padding:5px;">${tf}</td>
+                </tr>`;
+            }
+            html += '</table>';
+            el.innerHTML = html;
+        }
+
         function renderCampaigns() {
             const el = document.getElementById('visitCampaigns');
             if (!el) return;
