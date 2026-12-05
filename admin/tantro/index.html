@@ -325,6 +325,7 @@
                         <div id="visitChart" style="margin-top: 20px;"></div>
                         <div id="visitRecent" style="margin-top: 20px;"></div>
                         <div id="visitReferrers" style="margin-top: 20px;"></div>
+                        <div id="visitCampaigns" style="margin-top: 20px;"></div>
                         <div id="visitLanguages" style="margin-top: 20px;"></div>
                     </div>
                     <div class="visits-right">
@@ -1335,6 +1336,7 @@ ${bug.debug_log ? escapeHtml(bug.debug_log) : '<em>No debug log</em>'}
                     }
 
                     renderRecentVisits();
+                    renderCampaigns();
                 }
             } catch (err) {
                 document.getElementById('visitStats').innerHTML = '<p style="color: var(--text-dim);">Failed to load visit stats</p>';
@@ -1526,6 +1528,65 @@ ${bug.debug_log ? escapeHtml(bug.debug_log) : '<em>No debug log</em>'}
             return null;
         }
 
+        // ── Paid campaigns (2026-12-05, ported from the Circuitousness admin) ──
+        // utm_* from the landing URL, captured by the game's campaign.js.
+        // Separate from Top Referrers on purpose: a paid click often arrives
+        // with no referrer, so it hides in that table's "(direct)" row.
+        // Loads is the impression count, so Loads minus Visits is the paid
+        // traffic that landed and left without touching anything. 60s+ is
+        // visits with a minute of play, the same thing the game reports to
+        // Google Ads as a conversion, so Conv% here is our side of Google's
+        // conversion rate. (Ours runs a little higher: the tag is not loaded
+        // in the EEA, in the installed app or for opted-out browsers, and ad
+        // blockers stop it.) Hidden entirely until a campaign has been tagged.
+        function renderCampaigns() {
+            const el = document.getElementById('visitCampaigns');
+            if (!el) return;
+            const groups = [
+                ['Campaign Source', (cachedStats && cachedStats.campaign_sources) || []],
+                ['Campaign',        (cachedStats && cachedStats.campaigns)        || []],
+                ['Ad Variant',      (cachedStats && cachedStats.campaign_ads)     || []],
+            ].filter(g => g[1].length > 0);
+            if (groups.length === 0) { el.innerHTML = ''; return; }
+            let html = '';
+            groups.forEach(([label, rows]) => {
+                html += `<h3 style="margin:0 0 10px;color:var(--primary);">> ${label}</h3>`;
+                html += '<table style="width:100%;border-collapse:collapse;margin-bottom:18px;">';
+                html += '<tr style="border-bottom:1px solid var(--primary);">'
+                     +  `<th style="text-align:left;padding:5px;">${label}</th>`
+                     +  '<th style="text-align:right;padding:5px;" title="page loads: impressions, including people who left without touching anything">Loads</th>'
+                     +  '<th style="text-align:right;padding:5px;" title="loads that interacted enough to create a visit row">Visits</th>'
+                     +  '<th style="text-align:right;padding:5px;">Started</th>'
+                     +  '<th style="text-align:right;padding:5px;" title="visits with at least 60 seconds of play: what the game reports to Google Ads as a conversion">60s+</th>'
+                     +  '<th style="text-align:right;padding:5px;" title="visits that reached a game over">Finished</th>'
+                     +  '<th style="text-align:right;padding:5px;" title="loads that never became a visit">Bounce%</th>'
+                     +  '<th style="text-align:right;padding:5px;" title="60s+ / loads: our side of Google\'s conversion rate">Conv%</th>'
+                     +  '</tr>';
+                rows.forEach(r => {
+                    // Loads is the honest denominator; fall back to visits if a
+                    // load row is missing rather than divide by zero.
+                    const den    = r.loads || r.visits || 0;
+                    const p60    = (r.played60 != null) ? r.played60 : null;
+                    const bounce = r.loads > 0 ? Math.max(0, (r.loads - r.visits) / r.loads * 100).toFixed(1) : '—';
+                    const conv   = (den > 0 && p60 != null) ? (p60 / den * 100).toFixed(1) : '—';
+                    const value  = r.value || '';
+                    const short  = value.length > 40 ? value.substring(0, 40) + '…' : value;
+                    html += `<tr style="border-bottom:1px solid rgba(255,255,255,0.1);">
+                        <td style="padding:5px;color:var(--text-dim);word-break:break-all;" title="${escapeHtml(value)}">${escapeHtml(short)}</td>
+                        <td style="text-align:right;padding:5px;">${r.loads}</td>
+                        <td style="text-align:right;padding:5px;">${r.visits}</td>
+                        <td style="text-align:right;padding:5px;">${r.started}</td>
+                        <td style="text-align:right;padding:5px;">${p60 != null ? p60 : '—'}</td>
+                        <td style="text-align:right;padding:5px;">${r.finished}</td>
+                        <td style="text-align:right;padding:5px;">${bounce}${bounce === '—' ? '' : '%'}</td>
+                        <td style="text-align:right;padding:5px;">${conv}${conv === '—' ? '' : '%'}</td>
+                    </tr>`;
+                });
+                html += '</table>';
+            });
+            el.innerHTML = html;
+        }
+
         function renderRecentVisits() {
             const rows = (cachedStats && cachedStats.recent_visits) || [];
             const el = document.getElementById('visitRecent');
@@ -1623,14 +1684,23 @@ ${bug.debug_log ? escapeHtml(bug.debug_log) : '<em>No debug log</em>'}
                 let t = '?';
                 if (r.time) { const d = new Date(r.time); t = d.toLocaleString([], {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'}); }
                 const ref = (r.referrer || '').replace(/^https?:\/\//, '');
-                const refShort = ref.length > 34 ? ref.slice(0, 34) + '…' : ref;
+                // A paid row shares this nowrap cell with its amber campaign
+                // tag, so its referrer gets a shorter budget: on a paid row the
+                // campaign is the information, and the referrer is nearly
+                // always (direct) or a bare host anyway. (Circuitousness's
+                // table overflowed its panel before this cut, 2026-09-04.)
+                const refBudget = r.campaign ? 16 : 34;
+                const refShort = ref.length > refBudget ? ref.slice(0, refBudget) + '…' : ref;
+                const campTag = r.campaign
+                    ? ` <span style="color:#ffaa00;" title="paid campaign: ${escapeHtml(r.campaign)}">[${escapeHtml(r.campaign)}]</span>`
+                    : '';
                 const dupe = counts[r.session] > 1;
                 const sessStyle = dupe ? 'color:#ffaa00;font-weight:bold;' : '';
                 const ua = r.ua || '';
                 html += `<tr style="border-bottom:1px solid rgba(255,255,255,0.1);">
                     <td style="padding:4px;"><button id="visitCaret${i}" onclick="toggleVisitDetail(${i})" title="Show this session's engagement detail" style="background:none;border:none;color:var(--primary);cursor:pointer;font-size:11px;padding:0 2px;">▸</button></td>
                     <td style="padding:4px;color:var(--text-dim);white-space:nowrap;">${escapeHtml(t)}</td>
-                    <td style="padding:4px;white-space:nowrap;" title="${escapeHtml(r.referrer || '')}">${escapeHtml(refShort)}</td>
+                    <td style="padding:4px;white-space:nowrap;max-width:60ch;overflow:hidden;text-overflow:ellipsis;" title="${escapeHtml(r.referrer || '')}">${escapeHtml(refShort)}${campTag}</td>
                     <td style="padding:4px;${sessStyle}">${escapeHtml(r.session)}</td>
                     <td style="padding:4px;white-space:nowrap;">${playerTag(r)}</td>
                     <td style="padding:4px;color:var(--text-dim);white-space:nowrap;">${escapeHtml(r.device)}/${escapeHtml(r.os)}</td>
