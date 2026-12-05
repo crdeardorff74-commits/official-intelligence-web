@@ -1845,6 +1845,44 @@
             }
         }
 
+        // Board-integrity faults (added 2026-12-05). The GAME raises these,
+        // not a player: Maze.validateSnapshot refused a saved or downloaded
+        // board (the v1.85 guard on the "resumed run with no tiles" report),
+        // or the renderer met a tile it could not draw. They travel in the
+        // visit's funnel_flags, so the engagement payload already counts them
+        // per device; this line is the only place they are added up. Before
+        // it, a fault was visible only inside one Recent Visits row, and only
+        // while that visit was among the newest 30.
+        //
+        // PREFIX-matched on purpose: a new reason from validateSnapshot shows
+        // up here without this list learning it. Counts are VISITS that
+        // raised the flag (a flag is sent once per page load), not events.
+        const BOARD_FAULT_RE = /^(?:resume_bad_maze_|potd_resume_bad_maze_|potd_puzzle_bad_maze_|render_bad_tile_type$)/;
+        function boardFaultsHtml(devices) {
+            const all = devices && devices.all;
+            // A payload without the field must not read as "none": an absent
+            // count and a clean window would otherwise look identical.
+            if (!all || !all.funnel) return '';
+            const fn = all.funnel;
+            const keys = Object.keys(fn).filter(k => BOARD_FAULT_RE.test(k) && fn[k] > 0)
+                .sort((a, b) => (fn[b] - fn[a]) || (a < b ? -1 : 1));
+            const style = 'font-size:0.6875rem;margin-bottom:0.625rem;';
+            const tip = 'title="Saved or downloaded boards the game refused, and tiles the renderer could not draw. Counts are visits."';
+            if (!keys.length) {
+                return `<div style="${style}color:var(--text-dim);" ${tip}>Board faults: `
+                     + '<span style="color:#52B788;">none</span> in this window.</div>';
+            }
+            const parts = keys.map(k => {
+                const split = ['desktop', 'phone', 'tablet', 'unknown']
+                    .map(dev => [dev, ((devices[dev] || {}).funnel || {})[k] || 0])
+                    .filter(([, n]) => n > 0)
+                    .map(([dev, n]) => `${dev} ${n}`);
+                return `<b>${escapeHtml(k)}</b> ×${fn[k]}`
+                     + (split.length ? ` <span style="color:var(--text-dim);">(${escapeHtml(split.join(', '))})</span>` : '');
+            });
+            return `<div style="${style}color:#FF6B6B;" ${tip}>Board faults: ${parts.join(' &nbsp;·&nbsp; ')}</div>`;
+        }
+
         function renderEngagement() {
             const out = document.getElementById('visitEngagement');
             if (!out || !cachedEngagement) return;
@@ -1875,6 +1913,10 @@
                 · ${d.stuck_in_progress || 0} rows never got a closing beacon.
                 Read this before believing anything below it.
                 <br>${escapeHtml(data.note || '')}</div>`;
+
+            // Right under delivery health: both are "can this data be trusted"
+            // lines, and a fault here means a player met a broken board.
+            html += boardFaultsHtml(devices);
 
             // Impression-level conversion. The older start rate (in the
             // funnel above) divides by VISITS, which only exist after real
