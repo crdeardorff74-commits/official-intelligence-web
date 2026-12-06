@@ -112,7 +112,7 @@
     <link rel="stylesheet" href="/css/gallery.css">
     <script src="/js/starfield.js" defer></script>
 </head>
-<body>
+<body class="home">
     <header>
         <a href="/" class="logo">Official Intelligence</a>
         
@@ -138,7 +138,11 @@
             No ads inside, nothing to buy.</p>
         </section>
 
-        <section class="home-section" id="games">
+        <!-- Two columns that fit one screen on a desktop (Ryan, 2026-12-06:
+             no scrolling to see the content): games on the left, the
+             soundtrack app, blog and maker card on the right. -->
+        <div class="home-cols">
+        <section class="home-section home-games" id="games">
             <h2 class="section-header">PLAY NOW</h2>
             <div class="play-grid">
                 <a href="https://tantro.official-intelligence.art" class="game-card feature" target="_blank" rel="noopener">
@@ -153,7 +157,6 @@
                     </div>
                 </a>
 
-                <div class="play-side">
                     <a href="https://circuitousness.official-intelligence.art" class="game-card" target="_blank" rel="noopener">
                         <div class="game-card-image">
                             <img src="https://images.official-intelligence.art/circuitousness/Singular%203%20Paths.jpg" alt="Circuitousness: tiles of connected circuit paths">
@@ -172,10 +175,10 @@
                             <p>Something new is brewing. Stay tuned.</p>
                         </div>
                     </div>
-                </div>
             </div>
         </section>
 
+        <div class="home-side">
         <!-- Digeratist: The Soundtracks, the app with every song from the
              games. ?via=site counts these arrivals in the app's stats. -->
         <a class="digeratist-banner" href="https://digeratist.official-intelligence.art/?via=site" target="_blank" rel="noopener" aria-label="Digeratist: The Soundtracks — listen">
@@ -227,6 +230,8 @@
             </div>
         </div>
         </section>
+        </div>
+        </div>
 
     </main>
     
