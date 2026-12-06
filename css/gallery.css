@@ -303,9 +303,13 @@ main {
 
 /* ── Digeratist banner ──────────────────────────────────────────────── */
 .digeratist-banner {
-    display: flex;
+    /* Icon, wordmark and Listen share the top row, centred on the wordmark;
+       the blurb runs the full width under them (Ryan, 2026-12-06). */
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: clamp(0.9rem, 2.5vw, 1.75rem);
+    column-gap: clamp(0.9rem, 2.5vw, 1.75rem);
+    row-gap: 0.5rem;
     padding: clamp(1rem, 2.2vw, 1.5rem) clamp(1rem, 2.6vw, 1.75rem);
     border-radius: var(--g-radius);
     border: 1px solid var(--g-line);
@@ -324,9 +328,9 @@ main {
     flex: none;
     object-fit: cover;
 }
-.digeratist-banner .dg-text { flex: 1 1 auto; min-width: 0; }
+.digeratist-banner .dg-text { min-width: 0; }
 .digeratist-banner .dg-wordmark { display: block; width: clamp(9rem, 20vw, 13rem); height: auto; }
-.digeratist-banner .dg-blurb { color: var(--g-muted); font-size: 0.95rem; margin-top: 0.35rem; }
+.digeratist-banner .dg-blurb { grid-column: 1 / -1; color: var(--g-muted); font-size: 0.95rem; line-height: 1.4; }
 .digeratist-banner .dg-cta {
     flex: none;
     font-weight: 700;
@@ -538,12 +542,10 @@ footer a:hover { color: var(--g-text); }
     nav { margin-left: 0; flex-basis: 100%; order: 3; justify-content: flex-start; gap: 0.15rem; }
     nav a { padding: 0.3rem 0.55rem; }
     .user-menu { order: 2; margin-left: auto; text-align: right; margin-top: 0; }
-    .digeratist-banner { flex-wrap: wrap; }
-    .digeratist-banner .dg-text { flex-basis: 60%; }
     .maker-card { flex-direction: column; }
 }
 @media (max-width: 30rem) {
-    .digeratist-banner .dg-cta { width: 100%; text-align: center; }
+    .digeratist-banner .dg-cta { padding-left: 0.8rem; padding-right: 0.8rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -589,10 +591,10 @@ h1.section-header {
 .home .maker-card .maker-photo { width: 3.25rem; height: 3.25rem; font-size: 1.4rem; }
 .home .maker-card p { font-size: 0.86rem; line-height: 1.55; margin-bottom: 0.45rem; }
 .home .maker-card .maker-links { margin-top: 0.4rem; font-size: 0.82rem; }
-.home .digeratist-banner { padding: 0.8rem 1rem; gap: 0.9rem; }
+.home .digeratist-banner { padding: 0.8rem 1rem; column-gap: 0.9rem; row-gap: 0.45rem; }
 .home .digeratist-banner .dg-icon { width: 3.25rem; height: 3.25rem; }
 .home .digeratist-banner .dg-wordmark { width: clamp(8rem, 11vw, 10.5rem); }
-.home .digeratist-banner .dg-blurb { font-size: 0.85rem; margin-top: 0.2rem; }
+.home .digeratist-banner .dg-blurb { font-size: 0.85rem; }
 .home .digeratist-banner .dg-cta { font-size: 0.85rem; padding: 0.5rem 1rem; }
 
 @media (min-width: 64rem) {
