@@ -84,11 +84,16 @@
                 </div>
                 <div class="panel">
                     <h3>📤 SHARES</h3>
-                    <div class="hint">Share-button clicks, by platform.</div>
+                    <div class="hint">Share-button clicks, by platform: shares of the whole app and of single songs together.</div>
                     <div id="shares"></div>
                     <h3 style="margin-top: 1.25rem;">📥 ARRIVALS FROM SHARED LINKS</h3>
                     <div class="hint">Visits that came in through a shared link (?via=…).</div>
                     <div id="arrivals"></div>
+                </div>
+                <div class="panel">
+                    <h3>🎵 SONG SHARES</h3>
+                    <div class="hint">Shares of one song (the "Share" link under the song title). Opens = visits that arrived on that song's shared link.</div>
+                    <div id="songShares" class="scroll"></div>
                 </div>
                 <div class="panel">
                     <h3>🔗 SUNO LINK CLICKS</h3>
@@ -162,7 +167,7 @@
                 card(t.visits, 'Visits', `${fmt(t.installed_visits)} from the installed app`),
                 card(t.listens, 'Listens', `${fmt(t.listens_all)} all time`),
                 card(t.raters, 'Have rated songs', 'all time'),
-                card(t.shares, 'Shares'),
+                card(t.shares, 'Shares', `${fmt(t.song_shares || 0)} of single songs · ${fmt(t.shares - (t.song_shares || 0))} of the app`),
                 card(t.suno_clicks, 'Suno clicks'),
                 card(t.game_clicks, 'Game link clicks'),
             ].join('');
@@ -188,6 +193,10 @@
 
             const simple = (rows, head) => table([head, 'Count'], rows.map(r => [esc(r.value), fmt(r.count)]), 'None yet.');
             document.getElementById('shares').innerHTML = simple(d.shares_by_platform, 'Platform');
+            document.getElementById('songShares').innerHTML = table(
+                ['Song', 'Shares', 'Sharers', 'Opens'],
+                (d.shares_by_song || []).map(r => [esc(r.label), fmt(r.shares), fmt(r.sharers), fmt(r.opens)]),
+                'No single songs shared in this period.');
             document.getElementById('arrivals').innerHTML = simple(d.arrivals_by_via, 'Shared on');
             document.getElementById('suno').innerHTML = simple(d.suno_by_link, 'Link');
             document.getElementById('games').innerHTML = simple(d.game_by_slug || [], 'Game');
