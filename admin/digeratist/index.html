@@ -44,6 +44,8 @@
         #adminContent { flex-direction: column; }
         .panel.col { display: flex; flex-direction: column; }
         .panel .sub-h, .sec + .sec h3 { margin-top: 1.25rem; }
+        /* Explanations live in the header's tooltip (Ryan, 2026-12-06). */
+        h3.tip { cursor: help; }
         .sec { display: flex; flex-direction: column; min-height: 0; }
         /* Wide window: the page fits the screen. The four columns fill what's
            left under the cards; each list scrolls inside its own column. */
@@ -53,7 +55,7 @@
             .panels { flex: 1; min-height: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); align-items: stretch; }
             .panel.col { min-height: 0; overflow: hidden; }
             .panel.col .scroll { max-height: none; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-            .panel.col .sec.third { flex: 0 1 auto; max-height: calc((100% - 3rem) / 3); }   /* 3rem: the hint above them */
+            .panel.col .sec.third { flex: 0 1 auto; max-height: calc(100% / 3); }
             .panel.col .sec.third .scroll { flex: 0 1 auto; }
             .panel.links-col { overflow-y: auto; }
         }
@@ -99,42 +101,36 @@
                 <!-- Four columns that fit one screen on a wide window (Ryan,
                      2026-12-06): listens | ratings | shares | links + devices. -->
                 <div class="panel col">
-                    <h3>🎧 MOST LISTENED</h3>
-                    <div class="hint">A listen counts after 30 seconds of play (or the whole song, if shorter). Same listener + same song within a minute counts once.</div>
+                    <h3 class="tip" title="A listen counts after 30 seconds of play (or the whole song, if shorter). Same listener + same song within a minute counts once.">🎧 MOST LISTENED</h3>
                     <div id="topListened" class="scroll"></div>
                 </div>
                 <div class="panel col">
-                    <div class="hint">Current ratings, all time. Listeners = how many people rate it this way now.</div>
                     <!-- Each rating takes up to a third of the box, then scrolls. -->
                     <div class="sec third">
-                        <h3>⭐⭐⭐ RATED THREE STARS</h3>
+                        <h3 class="tip" title="Current ratings, all time. Listeners = how many people rate it this way now.">⭐⭐⭐ RATED THREE STARS</h3>
                         <div id="rated3" class="scroll"></div>
                     </div>
                     <div class="sec third">
-                        <h3>⭐ RATED ONE STAR</h3>
+                        <h3 class="tip" title="Current ratings, all time. Listeners = how many people rate it this way now.">⭐ RATED ONE STAR</h3>
                         <div id="rated1" class="scroll"></div>
                     </div>
                     <div class="sec third">
-                        <h3>🚫 RATED ZERO STARS (never play)</h3>
+                        <h3 class="tip" title="Current ratings, all time. Listeners = how many people rate it this way now.">🚫 RATED ZERO STARS (never play)</h3>
                         <div id="rated0" class="scroll"></div>
                     </div>
                 </div>
                 <div class="panel col">
-                    <h3>📤 SHARES</h3>
-                    <div class="hint">Share-button clicks, by platform: shares of the whole app and of single songs together.</div>
+                    <h3 class="tip" title="Share-button clicks, by platform: shares of the whole app and of single songs together.">📤 SHARES</h3>
                     <div id="shares"></div>
-                    <h3 class="sub-h">📥 ARRIVALS FROM SHARED LINKS</h3>
-                    <div class="hint">Visits that came in through a shared link (?via=…).</div>
+                    <h3 class="sub-h tip" title="Visits that came in through a shared link (?via=…).">📥 ARRIVALS FROM SHARED LINKS</h3>
                     <div id="arrivals"></div>
-                    <h3 class="sub-h">🎵 SONG SHARES</h3>
-                    <div class="hint">Shares of one song (the "Share" link under the song title). Opens = visits that arrived on that song's shared link.</div>
+                    <h3 class="sub-h tip" title="Shares of one song (the &quot;Share&quot; link under the song title). Opens = visits that arrived on that song's shared link.">🎵 SONG SHARES</h3>
                     <div id="songShares" class="scroll"></div>
                 </div>
                 <div class="panel col links-col">
                     <h3>🔗 SUNO LINK CLICKS</h3>
                     <div id="suno"></div>
-                    <h3 class="sub-h">🎮 GAME LINK CLICKS</h3>
-                    <div class="hint">Clicks on a game's name anywhere in the app.</div>
+                    <h3 class="sub-h tip" title="Clicks on a game's name anywhere in the app.">🎮 GAME LINK CLICKS</h3>
                     <div id="games"></div>
                     <h3 class="sub-h">📱 DEVICES</h3>
                     <div id="devices"></div>
