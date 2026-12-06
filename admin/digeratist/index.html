@@ -65,6 +65,19 @@
             .panel.col .sec.third .scroll { flex: 0 1 auto; }
             .panel.links-col { overflow-y: auto; }
         }
+        /* Listeners popup (2026-12-06): find and wipe test traffic. */
+        .lst-overlay { display: none; position: fixed; inset: 0; z-index: 1000; background: rgba(5, 5, 10, 0.75); backdrop-filter: blur(0.3rem); align-items: center; justify-content: center; }
+        .lst-overlay.open { display: flex; }
+        .lst-box { width: min(70rem, 94vw); max-height: 88dvh; display: flex; flex-direction: column; gap: 0.75rem; background: var(--bg-darker); border: 1px solid var(--grid-color); border-radius: 0.875rem; padding: 1.25rem; }
+        .lst-head { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+        .lst-head h2 { flex: 1; font-size: 1.1rem; color: var(--text-primary); }
+        .lst-note { font-size: 0.85rem; color: var(--text-dim); }
+        .lst-scroll { overflow: auto; min-height: 0; }
+        .lst-scroll table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        .lst-scroll th, .lst-scroll td { text-align: left; padding: 0.3rem 0.45rem; border-bottom: 1px solid var(--grid-color); white-space: nowrap; }
+        .lst-scroll td.num, .lst-scroll th.num { text-align: right; }
+        .lst-scroll tr.sel td { background: rgba(255, 79, 163, 0.08); }
+        .lst-id { font-family: monospace; color: var(--text-dim); }
     </style>
 </head>
 <body>
@@ -81,6 +94,7 @@
                 </select>
                 <button class="btn btn-primary" onclick="load()">↻ REFRESH</button>
                 <span id="updated" style="opacity:0.6;font-size:0.8rem;"></span>
+                <button class="btn btn-primary" onclick="openListeners()" title="Every listener id, to find and wipe test traffic">👤 LISTENERS</button>
                 <a href="/admin" class="btn btn-primary">← BACK TO ADMIN</a>
             </div>
         </div>
@@ -146,6 +160,19 @@
             </div>
         </div>
     </main>
+
+    <div class="lst-overlay" id="lstOverlay" onclick="if (event.target === this) closeListeners()">
+        <div class="lst-box" role="dialog" aria-label="Listeners">
+            <div class="lst-head">
+                <h2>Listeners</h2>
+                <button class="btn btn-primary" onclick="selectBefore()" title="Tick every listener first seen before a date and time you enter">Tick all before…</button>
+                <button class="btn btn-danger" id="lstWipe" onclick="wipeSelected()" disabled>Wipe selected</button>
+                <button class="btn btn-primary" onclick="closeListeners()">Close</button>
+            </div>
+            <div class="lst-note">One row per browser (anonymous id), oldest first. Times are your local time. Wiping deletes that browser's visits, listens, ratings and events for good.</div>
+            <div class="lst-scroll" id="lstBody"><div class="empty">Loading…</div></div>
+        </div>
+    </div>
 
     <script>
         const API_URL = 'https://official-intelligence-api.onrender.com';
@@ -251,6 +278,89 @@
             return '<table><thead><tr>' + head.map((h, i) => `<th class="${numCols.has(i) ? 'num' : ''}">${h}</th>`).join('') + '</tr></thead><tbody>' +
                 rows.map(r => '<tr>' + r.map((c, i) => `<td class="${numCols.has(i) ? 'num' : ''}">${c}</td>`).join('') + '</tr>').join('') +
                 '</tbody></table>';
+        }
+
+        // ── Listeners popup: find and wipe test traffic ──────────────
+        let listeners = [];
+        const picked = new Set();
+        async function openListeners() {
+            document.getElementById('lstOverlay').classList.add('open');
+            await loadListeners();
+        }
+        function closeListeners() { document.getElementById('lstOverlay').classList.remove('open'); }
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeListeners(); });
+        async function loadListeners() {
+            const body = document.getElementById('lstBody');
+            try {
+                const res = await fetch(`${API_URL}/api/admin/digeratist/listeners`, { headers: { 'Authorization': `Bearer ${token}` } });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                listeners = (await res.json()).listeners;
+                for (const id of [...picked]) if (!listeners.some(l => l.id === id)) picked.delete(id);
+                renderListeners();
+            } catch (e) {
+                body.innerHTML = `<div class="empty">Failed to load: ${esc(e.message)}</div>`;
+            }
+        }
+        const when = (iso) => iso ? new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—';
+        function renderListeners() {
+            const body = document.getElementById('lstBody');
+            if (!listeners.length) { body.innerHTML = '<div class="empty">No listeners recorded.</div>'; updateWipe(); return; }
+            body.innerHTML = '<table><thead><tr><th><input type="checkbox" id="lstAll" title="Tick all"></th><th>First seen</th><th>Last seen</th><th>Device</th><th>App</th><th>Lang</th><th>Came via</th>'
+                + '<th class="num">Visits</th><th class="num">Listens</th><th class="num">Ratings</th><th class="num">Events</th><th>Id</th></tr></thead><tbody>'
+                + listeners.map((l, i) => `<tr class="${picked.has(l.id) ? 'sel' : ''}"><td><input type="checkbox" data-i="${i}" ${picked.has(l.id) ? 'checked' : ''}></td>`
+                    + `<td>${when(l.first)}</td><td>${when(l.last)}</td><td>${esc(l.devices.join(', ') || '—')}</td><td>${l.installed ? 'installed' : ''}</td>`
+                    + `<td>${esc(l.languages.join(', '))}</td><td>${esc(l.via.join(', '))}</td>`
+                    + `<td class="num">${fmt(l.visits)}</td><td class="num">${fmt(l.listens)}</td><td class="num">${fmt(l.ratings)}</td><td class="num">${fmt(l.events)}</td>`
+                    + `<td class="lst-id" title="${esc(l.id)}">${esc(l.id.slice(0, 8))}</td></tr>`).join('')
+                + '</tbody></table>';
+            body.querySelectorAll('input[data-i]').forEach(cb => cb.addEventListener('change', () => {
+                const id = listeners[cb.dataset.i].id;
+                cb.checked ? picked.add(id) : picked.delete(id);
+                cb.closest('tr').classList.toggle('sel', cb.checked);
+                updateWipe();
+            }));
+            const all = document.getElementById('lstAll');
+            all.checked = picked.size === listeners.length;
+            all.addEventListener('change', () => {
+                listeners.forEach(l => all.checked ? picked.add(l.id) : picked.delete(l.id));
+                renderListeners();
+            });
+            updateWipe();
+        }
+        function updateWipe() {
+            const btn = document.getElementById('lstWipe');
+            btn.disabled = !picked.size;
+            btn.textContent = picked.size ? `Wipe selected (${picked.size})` : 'Wipe selected';
+        }
+        function selectBefore() {
+            const v = prompt('Tick every listener first seen before (your local time), e.g. 2026-12-06 14:30', new Date().toISOString().slice(0, 10) + ' 00:00');
+            if (!v) return;
+            const cut = new Date(v.trim().replace(' ', 'T'));
+            if (isNaN(cut)) { alert('Could not read that date.'); return; }
+            listeners.forEach(l => { if (l.first && new Date(l.first) < cut) picked.add(l.id); });
+            renderListeners();
+        }
+        async function wipeSelected() {
+            const rows = listeners.filter(l => picked.has(l.id));
+            if (!rows.length) return;
+            const sum = (k) => rows.reduce((n, l) => n + l[k], 0);
+            if (!confirm(`Permanently delete ${rows.length} listener${rows.length === 1 ? '' : 's'}: `
+                + `${sum('visits')} visits, ${sum('listens')} listens, ${sum('ratings')} ratings, ${sum('events')} events?\n\nThis cannot be undone.`)) return;
+            const btn = document.getElementById('lstWipe');
+            btn.disabled = true;
+            let failed = 0;
+            for (const l of rows) {
+                btn.textContent = `Wiping… ${rows.indexOf(l) + 1}/${rows.length}`;
+                try {
+                    const res = await fetch(`${API_URL}/api/admin/digeratist/listeners/${encodeURIComponent(l.id)}`,
+                        { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
+                    if (!res.ok) throw new Error();
+                    picked.delete(l.id);
+                } catch (e) { failed++; }
+            }
+            showMessage(failed ? `${failed} of ${rows.length} failed to wipe; they are still ticked.` : `Wiped ${rows.length} listener${rows.length === 1 ? '' : 's'}.`, failed ? 'error' : 'success');
+            await loadListeners();
+            load(true);
         }
 
         function fmt(n) { return (n || 0).toLocaleString(); }
