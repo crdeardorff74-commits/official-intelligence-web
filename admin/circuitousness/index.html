@@ -180,7 +180,6 @@
             <div class="visits-two-col">
                 <div class="visits-left">
                     <div id="visitStats"><div class="loading">Loading visit stats...</div></div>
-                    <div id="statsTiming" style="margin-top: 6px; font-size: 11px; color: var(--text-dim);"></div>
                     <div id="visitChart"      style="margin-top: 20px;"></div>
                     <div id="visitRecent"     style="margin-top: 20px;"></div>
                     <div id="visitReferrers"  style="margin-top: 20px;"></div>
@@ -516,37 +515,12 @@
             }
         }
 
-        // Load-time readout under the stats (2026-12-04), to see where a
-        // slow refresh goes: the stats call end to end, the server's own
-        // per-section split (`_timing`, ms), and the four side panels.
-        let statsTimingText = '';
-        function showStatsTiming(extra) {
-            const el = document.getElementById('statsTiming');
-            if (!el) return;
-            if (extra !== undefined) statsTimingText = statsTimingText.split(' · panels')[0] + extra;
-            el.textContent = statsTimingText;
-        }
-        function describeStatsTiming(ms, t) {
-            const s = v => (v / 1000).toFixed(1) + ' s';
-            let txt = 'Stats: ' + s(ms);
-            if (t && typeof t.total === 'number') {
-                const parts = Object.keys(t).filter(k => k !== 'total' && t[k] >= 50)
-                    .map(k => k + ' ' + s(t[k]));
-                txt += ' (server ' + s(t.total) + (parts.length ? ': ' + parts.join(', ') : '')
-                    + '; network + waiting ' + s(Math.max(0, ms - t.total)) + ')';
-            }
-            return txt;
-        }
-
         async function loadVisitStats() {
-            const t0 = performance.now();
             try {
                 const res = await fetch(`${GAME_API_URL}/admin/visits/stats?_=${Date.now()}`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
                 const data = await res.json();
-                statsTimingText = describeStatsTiming(performance.now() - t0, data && data._timing);
-                showStatsTiming();
                 if (!res.ok) {
                     document.getElementById('visitStats').innerHTML =
                         '<div style="color: #f55;">Failed to load: ' + escapeHtml(data.error || res.status) + '</div>';
@@ -595,10 +569,8 @@
                 // Engagement follows the window tabs but aggregates
                 // server-side, and Retention scopes by cohort day, so both
                 // must RE-FETCH rather than re-render off cachedStats.
-                const tp = performance.now();
                 Promise.allSettled([loadReturning(), loadFirstRunStats(),
-                                    loadEngagement(), loadRetention()])
-                    .then(() => showStatsTiming(' · panels ' + ((performance.now() - tp) / 1000).toFixed(1) + ' s more'));
+                                    loadEngagement(), loadRetention()]);
             }
         }
 
