@@ -43,6 +43,7 @@
                     <option value="3650">All time</option>
                 </select>
                 <button class="btn btn-primary" onclick="load()">↻ REFRESH</button>
+                <span id="updated" style="opacity:0.6;font-size:0.8rem;"></span>
                 <a href="/admin" class="btn btn-primary">← BACK TO ADMIN</a>
             </div>
         </div>
@@ -116,6 +117,7 @@
                 if (data.user && data.user.is_admin) {
                     document.getElementById('adminContent').style.display = 'block';
                     load();
+                    setInterval(() => { if (!document.hidden) load(true); }, AUTO_REFRESH_MS);
                 } else {
                     document.getElementById('notAdmin').style.display = 'block';
                 }
@@ -124,14 +126,30 @@
             }
         }
 
-        async function load() {
+        // Auto-refresh every 30 s while the tab is visible (and at once on
+        // returning to it). A failed auto-refresh stays quiet and keeps the
+        // last numbers: a Render cold start shouldn't flash an error every 30 s.
+        const AUTO_REFRESH_MS = 30000;
+        let loading = false, lastLoad = 0;
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && lastLoad && Date.now() - lastLoad > AUTO_REFRESH_MS) load(true);
+        });
+
+        async function load(auto = false) {
+            if (loading && auto) return;
+            loading = true;
             const days = document.getElementById('days').value;
             try {
                 const res = await fetch(`${API_URL}/api/admin/digeratist/stats?days=${days}`, { headers: { 'Authorization': `Bearer ${token}` } });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 render(await res.json());
+                lastLoad = Date.now();
+                document.getElementById('updated').textContent =
+                    `Updated ${new Date().toLocaleTimeString()} · auto every 30 s`;
             } catch (e) {
-                showMessage('Failed to load stats: ' + e.message, 'error');
+                if (!auto) showMessage('Failed to load stats: ' + e.message, 'error');
+            } finally {
+                loading = false;
             }
         }
 
