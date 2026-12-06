@@ -122,7 +122,7 @@
                 <div class="panel col">
                     <h3 class="tip" title="Share-button clicks, by platform: shares of the whole app and of single songs together.">📤 SHARES</h3>
                     <div id="shares"></div>
-                    <h3 class="sub-h tip" title="Visits that came in through a shared link (?via=…).">📥 ARRIVALS FROM SHARED LINKS</h3>
+                    <h3 class="sub-h tip" title="Visits that came in through a shared link or a game's end credits (?via=…).">📥 ARRIVALS FROM LINKS</h3>
                     <div id="arrivals"></div>
                     <h3 class="sub-h tip" title="Shares of one song (the &quot;Share&quot; link under the song title). Opens = visits that arrived on that song's shared link.">🎵 SONG SHARES</h3>
                     <div id="songShares" class="scroll"></div>
@@ -227,7 +227,10 @@
                 ['Song', 'Shares', 'Sharers', 'Opens'],
                 (d.shares_by_song || []).map(r => [esc(r.label), fmt(r.shares), fmt(r.sharers), fmt(r.opens)]),
                 'No single songs shared in this period.');
-            document.getElementById('arrivals').innerHTML = simple(d.arrivals_by_via, 'Shared on');
+            // A game slug here means that game's end-credits link, not a share.
+            const GAME_VIA = { tantro: 'TANTЯO credits', circuitousness: 'Circuitousness credits' };
+            document.getElementById('arrivals').innerHTML = simple(
+                d.arrivals_by_via.map(r => ({ ...r, value: GAME_VIA[r.value] || r.value })), 'Came from');
             document.getElementById('suno').innerHTML = simple(d.suno_by_link, 'Link');
             document.getElementById('games').innerHTML = simple(d.game_by_slug || [], 'Game');
             document.getElementById('devices').innerHTML = simple(d.devices, 'Device');
@@ -237,7 +240,7 @@
         // First column of a row may be an index; numeric columns are right-aligned by header name.
         function table(head, rows, emptyText) {
             if (!rows.length) return `<div class="empty">${emptyText}</div>`;
-            const numCols = new Set(head.map((h, i) => ['Song', 'Platform', 'Shared on', 'Link', 'Game', 'Device', 'Language'].includes(h) ? -1 : i));
+            const numCols = new Set(head.map((h, i) => ['Song', 'Platform', 'Came from', 'Link', 'Game', 'Device', 'Language'].includes(h) ? -1 : i));
             return '<table><thead><tr>' + head.map((h, i) => `<th class="${numCols.has(i) ? 'num' : ''}">${h}</th>`).join('') + '</tr></thead><tbody>' +
                 rows.map(r => '<tr>' + r.map((c, i) => `<td class="${numCols.has(i) ? 'num' : ''}">${c}</td>`).join('') + '</tr>').join('') +
                 '</tbody></table>';
