@@ -117,7 +117,15 @@ select { padding: 0.3rem 0.5rem; }
 .message.success { background: rgba(61, 220, 151, 0.12); border: 1px solid var(--g-green); border-radius: 0.5rem; }
 .message.error { background: rgba(255, 107, 129, 0.12); border: 1px solid #ff6b81; color: #ff6b81; border-radius: 0.5rem; }
 
-table { font-variant-numeric: tabular-nums; }
+/* The stats pages' left column (TANTЯO, Circuitousness): its tables were
+   sized for VT323, a narrow pixel face. In Inter the Recent Visits table
+   comes out wider than the column and spilled over the right one (Ryan,
+   2026-12-06). Each panel now keeps its overflow to itself: a table that
+   is still too wide scrolls sideways inside its own panel instead. The
+   tables also give up a little padding and tracking to fit more often. */
+body .visits-left > div { overflow-x: auto; }
+body .visits-left table td, body .visits-left table th { padding-left: 0.2rem !important; padding-right: 0.2rem !important; }
+body .visits-left table { letter-spacing: -0.01em; }
 
 /* The stats pages' own cards and tabs. `body` in front so these outrank the
    pages' own rules (which load after this file); colours, padding and
