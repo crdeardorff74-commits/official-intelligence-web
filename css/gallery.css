@@ -260,6 +260,9 @@ main {
 }
 .game-card-image img { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; display: block; }
 .game-card.feature .game-card-image { aspect-ratio: 21 / 9; }
+/* TANTЯO's screenshot is a tall well: show it whole, scaled to the box's
+   height, rather than cropping its top and bottom (Ryan, 2026-12-06). */
+.game-card-image img.fit-whole { object-fit: contain; }
 .game-card-content { padding: clamp(0.9rem, 1.6vw, 1.25rem); }
 .game-card h3 {
     font-family: var(--g-font);
