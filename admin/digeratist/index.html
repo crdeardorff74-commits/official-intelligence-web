@@ -157,7 +157,8 @@
             const t = d.totals;
             const card = (v, label, sub) => `<div class="stat-card"><div class="stat-value">${fmt(v)}</div><div class="stat-label">${label}</div>${sub ? `<div class="stat-sub">${sub}</div>` : ''}</div>`;
             document.getElementById('totals').innerHTML = [
-                card(t.listeners, 'Listeners', `${fmt(t.listeners_all)} all time`),
+                card(t.listeners, 'Listeners', `played a song for 30 s+ · ${fmt(t.listeners_all)} all time`),
+                card(t.visitors, 'Visitors', `opened the app · ${fmt(t.visitors_all)} all time`),
                 card(t.visits, 'Visits', `${fmt(t.installed_visits)} from the installed app`),
                 card(t.listens, 'Listens', `${fmt(t.listens_all)} all time`),
                 card(t.raters, 'Have rated songs', 'all time'),
@@ -168,7 +169,7 @@
 
             const max = Math.max(1, ...d.daily.map(x => x.listeners));
             document.getElementById('daily').innerHTML = d.daily.map(x =>
-                `<div style="height:${(x.listeners / max) * 100}%" title="${x.date}: ${x.listeners} listeners, ${x.listens} listens"></div>`).join('');
+                `<div style="height:${(x.listeners / max) * 100}%" title="${x.date}: ${x.listeners} listeners, ${x.visitors} visitors, ${x.listens} listens"></div>`).join('');
             document.getElementById('dailyRange').textContent = d.daily.length
                 ? `${d.daily[0].date} → ${d.daily[d.daily.length - 1].date} · peak ${max} listeners/day (hover a bar for the day)` : '';
 
