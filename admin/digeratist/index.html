@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digeratist Stats - Official Intelligence</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        main { max-width: 100% !important; width: 100% !important; padding: 1vw 2vw !important; box-sizing: border-box; }
+        .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr)); gap: 0.6rem; margin: 1rem 0; }
+        .stat-card { background: rgba(0, 255, 0, 0.1); border: 1px solid var(--primary); padding: 0.5rem 0.6rem; text-align: center; }
+        .stat-value { font-family: 'Press Start 2P', cursive; font-size: 0.75rem; color: var(--primary); margin-bottom: 0.25rem; line-height: 1.4; }
+        .stat-label { font-size: 0.625rem; color: var(--text-dim); text-transform: uppercase; }
+        .stat-sub { font-size: 0.7rem; color: var(--text-dim); margin-top: 0.15rem; }
+        .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); gap: 1.25rem; align-items: start; }
+        .panel { background: var(--bg-darker); border: 2px solid var(--text-dim); padding: 1rem; min-width: 0; }
+        .panel h3 { font-family: 'Press Start 2P', cursive; font-size: 0.7rem; color: var(--neon-pink); margin-bottom: 0.75rem; line-height: 1.5; }
+        .panel .hint { color: var(--text-dim); font-size: 0.9rem; margin-bottom: 0.5rem; }
+        table { width: 100%; border-collapse: collapse; font-size: 1rem; }
+        th { text-align: left; color: var(--text-dim); font-weight: normal; border-bottom: 1px solid var(--text-dim); padding: 0.2rem 0.4rem; }
+        td { padding: 0.2rem 0.4rem; border-bottom: 1px solid rgba(255, 255, 255, 0.05); color: var(--text-tertiary); }
+        td.num, th.num { text-align: right; white-space: nowrap; }
+        .scroll { max-height: 28rem; overflow-y: auto; }
+        .bar { height: 0.5rem; background: var(--neon-blue); opacity: 0.6; }
+        .daily { display: flex; align-items: flex-end; gap: 2px; height: 8rem; margin-top: 0.5rem; }
+        .daily div { flex: 1; background: var(--neon-green); opacity: 0.7; min-height: 1px; }
+        .controls { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+        .controls select { padding: 0.4rem; background: var(--bg-dark); border: 2px solid var(--text-dim); color: var(--text-primary); font-family: 'VT323', monospace; font-size: 1rem; }
+        .empty { color: var(--text-dim); padding: 0.5rem 0; }
+    </style>
+</head>
+<body>
+    <main>
+        <div class="admin-header">
+            <h1>> DIGERATIST: THE SOUNDTRACKS</h1>
+            <div class="controls">
+                <select id="days" onchange="load()">
+                    <option value="1">Last 24 hours</option>
+                    <option value="7">Last 7 days</option>
+                    <option value="30" selected>Last 30 days</option>
+                    <option value="90">Last 90 days</option>
+                    <option value="3650">All time</option>
+                </select>
+                <button class="btn btn-primary" onclick="load()">↻ REFRESH</button>
+                <a href="/admin" class="btn btn-primary">← BACK TO ADMIN</a>
+            </div>
+        </div>
+
+        <div id="message"></div>
+
+        <div id="notAdmin" style="display: none;">
+            <h2 class="section-header">ACCESS DENIED</h2>
+            <p style="margin-top: 20px;">Admin privileges required.</p>
+        </div>
+
+        <div id="adminContent" style="display: none;">
+            <div id="totals" class="stat-grid"></div>
+
+            <div class="panels">
+                <div class="panel" style="grid-column: 1 / -1;">
+                    <h3>DAILY LISTENERS <span style="color: var(--text-dim);">(bars)</span></h3>
+                    <div id="daily" class="daily"></div>
+                    <div class="hint" id="dailyRange"></div>
+                </div>
+                <div class="panel">
+                    <h3>🎧 MOST LISTENED</h3>
+                    <div class="hint">A listen counts after 30 seconds of play (or the whole song, if shorter). Same listener + same song within a minute counts once.</div>
+                    <div id="topListened" class="scroll"></div>
+                </div>
+                <div class="panel">
+                    <h3>⭐⭐⭐ RATED THREE STARS</h3>
+                    <div class="hint">Current ratings, all time. Listeners = how many people rate it this way now.</div>
+                    <div id="rated3" class="scroll"></div>
+                </div>
+                <div class="panel">
+                    <h3>⭐ RATED ONE STAR</h3>
+                    <div id="rated1" class="scroll"></div>
+                </div>
+                <div class="panel">
+                    <h3>🚫 RATED ZERO STARS (never play)</h3>
+                    <div id="rated0" class="scroll"></div>
+                </div>
+                <div class="panel">
+                    <h3>📤 SHARES</h3>
+                    <div class="hint">Share-button clicks, by platform.</div>
+                    <div id="shares"></div>
+                    <h3 style="margin-top: 1.25rem;">📥 ARRIVALS FROM SHARED LINKS</h3>
+                    <div class="hint">Visits that came in through a shared link (?via=…).</div>
+                    <div id="arrivals"></div>
+                </div>
+                <div class="panel">
+                    <h3>🔗 SUNO LINK CLICKS</h3>
+                    <div id="suno"></div>
+                    <h3 style="margin-top: 1.25rem;">🎮 GAME LINK CLICKS</h3>
+                    <div class="hint">Clicks on a game's name anywhere in the app.</div>
+                    <div id="games"></div>
+                    <h3 style="margin-top: 1.25rem;">📱 DEVICES</h3>
+                    <div id="devices"></div>
+                    <h3 style="margin-top: 1.25rem;">🌐 LANGUAGES</h3>
+                    <div id="languages"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const API_URL = 'https://official-intelligence-api.onrender.com';
+        const token = localStorage.getItem('oi_token');
+
+        async function checkAdmin() {
+            if (!token) { document.getElementById('notAdmin').style.display = 'block'; return; }
+            try {
+                const res = await fetch(`${API_URL}/auth/me`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const data = await res.json();
+                if (data.user && data.user.is_admin) {
+                    document.getElementById('adminContent').style.display = 'block';
+                    load();
+                } else {
+                    document.getElementById('notAdmin').style.display = 'block';
+                }
+            } catch (e) {
+                document.getElementById('notAdmin').style.display = 'block';
+            }
+        }
+
+        async function load() {
+            const days = document.getElementById('days').value;
+            try {
+                const res = await fetch(`${API_URL}/api/admin/digeratist/stats?days=${days}`, { headers: { 'Authorization': `Bearer ${token}` } });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                render(await res.json());
+            } catch (e) {
+                showMessage('Failed to load stats: ' + e.message, 'error');
+            }
+        }
+
+        function render(d) {
+            const t = d.totals;
+            const card = (v, label, sub) => `<div class="stat-card"><div class="stat-value">${fmt(v)}</div><div class="stat-label">${label}</div>${sub ? `<div class="stat-sub">${sub}</div>` : ''}</div>`;
+            document.getElementById('totals').innerHTML = [
+                card(t.listeners, 'Listeners', `${fmt(t.listeners_all)} all time`),
+                card(t.visits, 'Visits', `${fmt(t.installed_visits)} from the installed app`),
+                card(t.listens, 'Listens', `${fmt(t.listens_all)} all time`),
+                card(t.raters, 'Have rated songs', 'all time'),
+                card(t.shares, 'Shares'),
+                card(t.suno_clicks, 'Suno clicks'),
+                card(t.game_clicks, 'Game link clicks'),
+            ].join('');
+
+            const max = Math.max(1, ...d.daily.map(x => x.listeners));
+            document.getElementById('daily').innerHTML = d.daily.map(x =>
+                `<div style="height:${(x.listeners / max) * 100}%" title="${x.date}: ${x.listeners} listeners, ${x.listens} listens"></div>`).join('');
+            document.getElementById('dailyRange').textContent = d.daily.length
+                ? `${d.daily[0].date} → ${d.daily[d.daily.length - 1].date} · peak ${max} listeners/day (hover a bar for the day)` : '';
+
+            const topMax = Math.max(1, ...d.top_listened.map(r => r.listens));
+            document.getElementById('topListened').innerHTML = table(
+                ['#', 'Song', 'Listens', 'Listeners'],
+                d.top_listened.map((r, i) => [i + 1, `${esc(r.label)}<div class="bar" style="width:${(r.listens / topMax) * 100}%"></div>`, fmt(r.listens), fmt(r.listeners)]),
+                'No listens in this period.');
+
+            for (const stars of ['3', '1', '0']) {
+                document.getElementById('rated' + stars).innerHTML = table(
+                    ['Song', 'Listeners'],
+                    (d.ratings[stars] || []).map(r => [esc(r.label), fmt(r.listeners)]),
+                    'Nobody has rated a song this way yet.');
+            }
+
+            const simple = (rows, head) => table([head, 'Count'], rows.map(r => [esc(r.value), fmt(r.count)]), 'None yet.');
+            document.getElementById('shares').innerHTML = simple(d.shares_by_platform, 'Platform');
+            document.getElementById('arrivals').innerHTML = simple(d.arrivals_by_via, 'Shared on');
+            document.getElementById('suno').innerHTML = simple(d.suno_by_link, 'Link');
+            document.getElementById('games').innerHTML = simple(d.game_by_slug || [], 'Game');
+            document.getElementById('devices').innerHTML = simple(d.devices, 'Device');
+            document.getElementById('languages').innerHTML = simple(d.languages, 'Language');
+        }
+
+        // First column of a row may be an index; numeric columns are right-aligned by header name.
+        function table(head, rows, emptyText) {
+            if (!rows.length) return `<div class="empty">${emptyText}</div>`;
+            const numCols = new Set(head.map((h, i) => ['Song', 'Platform', 'Shared on', 'Link', 'Game', 'Device', 'Language'].includes(h) ? -1 : i));
+            return '<table><thead><tr>' + head.map((h, i) => `<th class="${numCols.has(i) ? 'num' : ''}">${h}</th>`).join('') + '</tr></thead><tbody>' +
+                rows.map(r => '<tr>' + r.map((c, i) => `<td class="${numCols.has(i) ? 'num' : ''}">${c}</td>`).join('') + '</tr>').join('') +
+                '</tbody></table>';
+        }
+
+        function fmt(n) { return (n || 0).toLocaleString(); }
+        function esc(text) { const div = document.createElement('div'); div.textContent = text == null ? '' : String(text); return div.innerHTML; }
+        function showMessage(text, type) {
+            const el = document.getElementById('message');
+            el.innerHTML = `<div class="message ${type}">${esc(text)}</div>`;
+            setTimeout(() => el.innerHTML = '', 4000);
+        }
+
+        checkAdmin();
+    </script>
+</body>
+</html>

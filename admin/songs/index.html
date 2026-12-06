@@ -82,6 +82,24 @@
             outline: none;
         }
         .form-group input[type="text"]:focus { border-color: var(--neon-green); }
+        .form-group input[type="date"], .form-group input[type="file"] {
+            padding: 0.5rem; background: var(--bg-dark); border: 2px solid var(--text-dim);
+            color: var(--text-primary); font-family: 'VT323', monospace; font-size: 1rem;
+        }
+
+        /* Digeratist fields: cover art, creation date, playlist categories */
+        .cover-row { display: flex; gap: 1rem; align-items: flex-start; flex-wrap: wrap; }
+        .cover-preview {
+            width: 8rem; height: 8rem; object-fit: cover; flex: none;
+            border: 2px solid var(--text-dim); background: var(--bg-dark);
+        }
+        .cover-fields { flex: 1; min-width: 14rem; display: flex; flex-direction: column; gap: 0.5rem; }
+        .song-thumb { width: 3rem; height: 3rem; object-fit: cover; border: 1px solid var(--text-dim); background: var(--bg-darker); }
+        .song-row { grid-template-columns: auto 1fr auto; }
+        .chip.pl { border-color: var(--neon-purple); color: var(--text-tertiary); }
+        .pl-row { display: grid; grid-template-columns: 1fr auto auto; gap: 0.5rem; align-items: center; margin-bottom: 0.3rem; }
+        .pl-row input { width: 100%; padding: 0.35rem; background: var(--bg-dark); border: 1px solid var(--text-dim); color: var(--text-primary); font-family: 'VT323', monospace; font-size: 1rem; }
+        .pl-count { color: var(--text-dim); font-size: 0.85rem; }
     </style>
 </head>
 <body>
@@ -138,6 +156,35 @@
                     </label>
                 </div>
 
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>CREATED (when the song was made — Digeratist shuffle favours newer songs)</label>
+                        <input type="date" id="songCreated">
+                    </div>
+                    <div class="form-group">
+                        <label>SUNO SONG ID OR LINK</label>
+                        <input type="text" id="songSuno" placeholder="https://suno.com/song/…">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>COVER ART</label>
+                    <div class="cover-row">
+                        <img id="coverPreview" class="cover-preview" alt="">
+                        <div class="cover-fields">
+                            <input type="text" id="songCover" placeholder="Image URL (or upload below)" oninput="previewCover(this.value)">
+                            <input type="file" id="coverFile" accept="image/png,image/jpeg,image/webp">
+                            <button class="btn btn-primary btn-small" type="button" onclick="uploadCover()">UPLOAD COVER</button>
+                            <span class="song-meta" id="coverHint">Uploads go to Cloudinary, cropped square to 600×600.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>PLAYLIST CATEGORIES (Digeratist: The Soundtracks)</label>
+                    <div id="playlistGrid" class="membership-grid"></div>
+                </div>
+
                 <div class="form-group">
                     <label>LIST MEMBERSHIPS</label>
                     <div id="membershipGrid" class="membership-grid"></div>
@@ -174,6 +221,13 @@
                             <option value="yes">Instrumental only</option>
                             <option value="no">With vocals</option>
                         </select>
+                        <select id="filterPlaylist" onchange="renderSongs()">
+                            <option value="">Any playlist</option>
+                        </select>
+                        <select id="filterCover" onchange="renderSongs()">
+                            <option value="">Any cover</option>
+                            <option value="no">Missing cover</option>
+                        </select>
                     </div>
                     <div id="songsList"><div class="empty">Loading…</div></div>
                 </div>
@@ -193,6 +247,16 @@
                         <button id="saveOrderBtn" class="btn btn-primary" onclick="saveOrder()" disabled>SAVE ORDER</button>
                         <button class="btn btn-primary" onclick="loadOrderList()">RESET</button>
                     </div>
+
+                    <h3 style="margin-top: 2rem;">PLAYLIST CATEGORIES</h3>
+                    <p style="font-size: 0.95rem; color: var(--text-dim); margin-bottom: 0.75rem;">
+                        The Digeratist Suno profile's playlists. Listeners filter by these in Digeratist: The Soundtracks, in this order. Rename saves when you leave the field.
+                    </p>
+                    <div id="playlistRows"><div class="empty">Loading…</div></div>
+                    <div class="search-row" style="margin-top: 0.75rem;">
+                        <input type="text" id="newPlaylistName" placeholder="New playlist name">
+                        <button class="btn btn-primary btn-small" onclick="addPlaylist()">+ ADD</button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -209,6 +273,7 @@
         const KNOWN_LISTS = ['gameplay', 'credits', 'album_intro', 'menu_only'];
 
         let allSongs = [];          // populated from /api/admin/songs
+        let allPlaylists = [];      // [{id, name, position, song_count}]
         let orderWorkingSet = [];   // mutable order working set for the order panel
         let orderDirty = false;
 
@@ -274,6 +339,10 @@
                 const res = await fetch(`${API_URL}/api/admin/songs`, { headers: { 'Authorization': `Bearer ${token}` } });
                 const data = await res.json();
                 allSongs = data.songs || [];
+                allPlaylists = (data.playlists || []).map(p => ({
+                    ...p, song_count: allSongs.filter(s => (s.playlist_ids || []).includes(p.id)).length
+                }));
+                renderPlaylistControls();
                 renderSongs();
                 loadOrderList();
             } catch (e) {
@@ -294,6 +363,8 @@
                 : 'ALL SONGS';
             if (f.explicit) label += f.explicit === 'yes' ? ' > EXPLICIT' : ' > CLEAN';
             if (f.instrumental) label += f.instrumental === 'yes' ? ' > INSTRUMENTAL' : ' > WITH VOCALS';
+            if (f.playlist) label += ' > ' + (f.playlist === 'none' ? 'NO PLAYLIST' : (playlistName(Number(f.playlist)) || '').toUpperCase());
+            if (f.cover) label += ' > NO COVER';
             if (f.search) label += ` > "${f.search}"`;
             document.getElementById('songScope').textContent = label;
             document.getElementById('songCount').textContent = `(${count})`;
@@ -306,6 +377,8 @@
                 list: document.getElementById('filterList').value,
                 explicit: document.getElementById('filterExplicit').value,
                 instrumental: document.getElementById('filterInstrumental').value,
+                playlist: document.getElementById('filterPlaylist').value,
+                cover: document.getElementById('filterCover').value,
             };
 
             let visible = allSongs;
@@ -318,6 +391,9 @@
                     (!f.game || m.game === f.game) && (!f.list || m.list_name === f.list)));
             if (f.explicit) visible = visible.filter(s => !!s.explicit === (f.explicit === 'yes'));
             if (f.instrumental) visible = visible.filter(s => !!s.instrumental === (f.instrumental === 'yes'));
+            if (f.playlist === 'none') visible = visible.filter(s => !(s.playlist_ids || []).length);
+            else if (f.playlist) visible = visible.filter(s => (s.playlist_ids || []).includes(Number(f.playlist)));
+            if (f.cover === 'no') visible = visible.filter(s => !s.cover_url);
 
             updateScopeHeading(visible.length, f);
 
@@ -330,14 +406,20 @@
                     const pos = (m.position !== null && m.position !== undefined) ? `#${m.position + 1}` : '';
                     return `<span class="${cls}">${m.game}/${m.list_name} ${pos}</span>`;
                 }).join('');
+                const plChips = (s.playlist_ids || []).map(id => `<span class="chip pl">${escapeHtml(playlistName(id))}</span>`).join('');
+                const created = s.created_on ? s.created_on.slice(0, 10) : '<span title="No song date — falls back to when the row was added">no date</span>';
+                const thumb = s.cover_url
+                    ? `<img class="song-thumb" src="${escapeHtml(s.cover_url)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`
+                    : '<div class="song-thumb" title="No cover"></div>';
                 return `
                     <div class="song-row">
+                        ${thumb}
                         <div>
                             <div class="song-label">${escapeHtml(s.label)}${s.explicit ? ' <span title="Explicit — skipped on family-strict platforms">🔞</span>' : ''}${s.instrumental ? ' <span title="Instrumental — no lyrics">🎹</span>' : ''}</div>
-                            <div class="song-meta">${escapeHtml(s.key)} · <code>${escapeHtml(s.filename)}</code></div>
+                            <div class="song-meta">${escapeHtml(s.key)} · <code>${escapeHtml(s.filename)}</code> · ${created}</div>
                             <div class="chips" style="margin-top: 0.3rem;">${chips || '<span class="song-meta">unassigned</span>'}</div>
+                            <div class="chips" style="margin-top: 0.3rem;">${plChips || '<span class="song-meta">no playlist</span>'}</div>
                         </div>
-                        <div></div>
                         <div class="row-actions">
                             <button class="btn btn-primary btn-small" onclick="editSong(${s.id})">EDIT</button>
                             <button class="btn btn-danger btn-small" onclick="deleteSong(${s.id})">DEL</button>
@@ -362,6 +444,18 @@
             document.getElementById('songFilename').value = song?.filename || '';
             document.getElementById('songExplicit').checked = !!song?.explicit;
             document.getElementById('songInstrumental').checked = !!song?.instrumental;
+            // New songs default to today: they're almost always added right after being made.
+            document.getElementById('songCreated').value = song ? (song.created_on || '').slice(0, 10) : new Date().toISOString().slice(0, 10);
+            document.getElementById('songSuno').value = song?.suno_id ? `https://suno.com/song/${song.suno_id}` : '';
+            document.getElementById('songCover').value = song?.cover_url || '';
+            document.getElementById('coverFile').value = '';
+            document.getElementById('coverHint').textContent = song
+                ? 'Uploads go to Cloudinary, cropped square to 600×600.'
+                : 'Save the song first, then upload its cover.';
+            previewCover(song?.cover_url || '');
+            document.querySelectorAll('#playlistGrid input[type="checkbox"]').forEach(cb => {
+                cb.checked = (song?.playlist_ids || []).includes(Number(cb.dataset.playlist));
+            });
 
             // Reset checkboxes, then check the ones the song has memberships for
             document.querySelectorAll('#membershipGrid input[type="checkbox"]').forEach(cb => cb.checked = false);
@@ -399,6 +493,10 @@
                 filename,
                 explicit: document.getElementById('songExplicit').checked,
                 instrumental: document.getElementById('songInstrumental').checked,
+                created_on: document.getElementById('songCreated').value,
+                suno_id: document.getElementById('songSuno').value.trim(),
+                cover_url: document.getElementById('songCover').value.trim(),
+                playlist_ids: [...document.querySelectorAll('#playlistGrid input:checked')].map(cb => Number(cb.dataset.playlist)),
                 memberships
             };
             if (keyOverride) body.key = keyOverride;
@@ -444,6 +542,122 @@
             } catch (e) {
                 showMessage('Delete failed', 'error');
             }
+        }
+
+        // ------------------------------------------------------------
+        // Playlist categories + cover art (Digeratist: The Soundtracks)
+        // ------------------------------------------------------------
+        function playlistName(id) {
+            const p = allPlaylists.find(p => p.id === id);
+            return p ? p.name : `#${id}`;
+        }
+
+        function renderPlaylistControls() {
+            // Editor checkboxes — keep any ticks the open editor already has.
+            const grid = document.getElementById('playlistGrid');
+            const ticked = new Set([...grid.querySelectorAll('input:checked')].map(cb => Number(cb.dataset.playlist)));
+            grid.innerHTML = allPlaylists.map(p => `
+                <label>
+                    <input type="checkbox" data-playlist="${p.id}" ${ticked.has(p.id) ? 'checked' : ''}>
+                    <span>${escapeHtml(p.name)}</span>
+                </label>`).join('') || '<span class="song-meta">No playlists yet — add one in the panel on the right.</span>';
+
+            // Filter dropdown
+            const sel = document.getElementById('filterPlaylist');
+            const cur = sel.value;
+            sel.innerHTML = '<option value="">Any playlist</option><option value="none">No playlist</option>' +
+                allPlaylists.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+            sel.value = cur;
+
+            // Manager rows
+            const rows = document.getElementById('playlistRows');
+            rows.innerHTML = allPlaylists.map((p, i) => `
+                <div class="pl-row">
+                    <input type="text" value="${escapeHtml(p.name)}" onchange="renamePlaylist(${p.id}, this.value)">
+                    <span class="pl-count">${p.song_count}</span>
+                    <div class="reorder-controls">
+                        <button class="btn btn-primary btn-small" onclick="movePlaylist(${i}, -1)" ${i === 0 ? 'disabled' : ''}>↑</button>
+                        <button class="btn btn-primary btn-small" onclick="movePlaylist(${i}, 1)" ${i === allPlaylists.length - 1 ? 'disabled' : ''}>↓</button>
+                        <button class="btn btn-danger btn-small" onclick="deletePlaylist(${p.id})">DEL</button>
+                    </div>
+                </div>`).join('') || '<div class="empty">No playlists yet.</div>';
+        }
+
+        async function playlistRequest(path, method, body) {
+            const res = await fetch(`${API_URL}/api/admin/playlists${path}`, {
+                method,
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: body ? JSON.stringify(body) : undefined
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || 'Request failed');
+            return data;
+        }
+
+        async function addPlaylist() {
+            const input = document.getElementById('newPlaylistName');
+            const name = input.value.trim();
+            if (!name) return;
+            try {
+                await playlistRequest('', 'POST', { name });
+                input.value = '';
+                await loadSongs();
+            } catch (e) { showMessage(e.message, 'error'); }
+        }
+
+        async function renamePlaylist(id, name) {
+            try {
+                await playlistRequest(`/${id}`, 'PUT', { name: name.trim() });
+                showMessage('Playlist renamed', 'success');
+                await loadSongs();
+            } catch (e) { showMessage(e.message, 'error'); await loadSongs(); }
+        }
+
+        async function movePlaylist(idx, dir) {
+            const order = allPlaylists.slice();
+            const j = idx + dir;
+            if (j < 0 || j >= order.length) return;
+            [order[idx], order[j]] = [order[j], order[idx]];
+            try {
+                // Renumber everything 0..N-1 so the order is unambiguous.
+                await Promise.all(order.map((p, i) => p.position === i ? null : playlistRequest(`/${p.id}`, 'PUT', { position: i })));
+                await loadSongs();
+            } catch (e) { showMessage(e.message, 'error'); }
+        }
+
+        async function deletePlaylist(id) {
+            const p = allPlaylists.find(p => p.id === id);
+            if (!p || !confirm(`Delete playlist "${p.name}"? Its ${p.song_count} songs stay; they just lose this category.`)) return;
+            try {
+                await playlistRequest(`/${id}`, 'DELETE');
+                await loadSongs();
+            } catch (e) { showMessage(e.message, 'error'); }
+        }
+
+        function previewCover(url) {
+            const img = document.getElementById('coverPreview');
+            img.style.visibility = url ? 'visible' : 'hidden';
+            if (url) img.src = url; else img.removeAttribute('src');
+        }
+
+        async function uploadCover() {
+            const id = document.getElementById('songId').value;
+            const file = document.getElementById('coverFile').files[0];
+            if (!id) { showMessage('Save the song first, then upload its cover', 'error'); return; }
+            if (!file) { showMessage('Pick an image first', 'error'); return; }
+            const form = new FormData();
+            form.append('image', file);
+            try {
+                const res = await fetch(`${API_URL}/api/admin/songs/${id}/cover`, {
+                    method: 'POST', headers: { 'Authorization': `Bearer ${token}` }, body: form
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || 'Upload failed');
+                document.getElementById('songCover').value = data.song.cover_url;
+                previewCover(data.song.cover_url);
+                showMessage('Cover uploaded', 'success');
+                await loadSongs();
+            } catch (e) { showMessage(e.message, 'error'); }
         }
 
         // ------------------------------------------------------------
