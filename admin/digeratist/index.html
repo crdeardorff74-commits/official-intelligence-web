@@ -8,8 +8,15 @@
     <link rel="stylesheet" href="/css/style.css">
     <style>
         main { max-width: 100% !important; width: 100% !important; padding: 1vw 2vw !important; box-sizing: border-box; }
-        .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr)); gap: 0.6rem; margin: 1rem 0; }
-        .stat-card { background: rgba(0, 255, 0, 0.1); border: 1px solid var(--primary); padding: 0.5rem 0.6rem; text-align: center; }
+        /* Fixed-width cards on the left, the daily chart fills the rest of the
+           row at the cards' height; it drops below them on a narrow screen. */
+        .top-row { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 1rem 0; align-items: stretch; }
+        .stat-grid { display: flex; flex-wrap: wrap; gap: 0.6rem; flex: 0 1 auto; align-items: stretch; }
+        .stat-card { width: 7.5rem; box-sizing: border-box; background: rgba(0, 255, 0, 0.1); border: 1px solid var(--primary); padding: 0.5rem 0.5rem; text-align: center; }
+        .daily-panel { flex: 1 1 20rem; display: flex; flex-direction: column; padding: 0.5rem 0.75rem; }
+        .daily-panel h3 { margin-bottom: 0.25rem; }
+        .daily-panel .daily { flex: 1; height: auto; min-height: 2.5rem; margin-top: 0; }
+        .daily-panel .hint { font-size: 0.8rem; margin: 0.2rem 0 0; }
         .stat-value { font-family: 'Press Start 2P', cursive; font-size: 0.75rem; color: var(--primary); margin-bottom: 0.25rem; line-height: 1.4; }
         .stat-label { font-size: 0.625rem; color: var(--text-dim); text-transform: uppercase; }
         .stat-sub { font-size: 0.7rem; color: var(--text-dim); margin-top: 0.15rem; }
@@ -56,14 +63,17 @@
         </div>
 
         <div id="adminContent" style="display: none;">
-            <div id="totals" class="stat-grid"></div>
-
-            <div class="panels">
-                <div class="panel" style="grid-column: 1 / -1;">
+            <!-- Cards and the daily chart share one row (Ryan, 2026-12-06). -->
+            <div class="top-row">
+                <div id="totals" class="stat-grid"></div>
+                <div class="panel daily-panel">
                     <h3>DAILY LISTENERS <span style="color: var(--text-dim);">(bars)</span></h3>
                     <div id="daily" class="daily"></div>
                     <div class="hint" id="dailyRange"></div>
                 </div>
+            </div>
+
+            <div class="panels">
                 <div class="panel">
                     <h3>🎧 MOST LISTENED</h3>
                     <div class="hint">A listen counts after 30 seconds of play (or the whole song, if shorter). Same listener + same song within a minute counts once.</div>
@@ -163,7 +173,6 @@
             const card = (v, label, sub) => `<div class="stat-card"><div class="stat-value">${fmt(v)}</div><div class="stat-label">${label}</div>${sub ? `<div class="stat-sub">${sub}</div>` : ''}</div>`;
             document.getElementById('totals').innerHTML = [
                 card(t.listeners, 'Listeners', `played a song for 30 s+ · ${fmt(t.listeners_all)} all time`),
-                card(t.visitors, 'Visitors', `opened the app · ${fmt(t.visitors_all)} all time`),
                 card(t.visits, 'Visits', `${fmt(t.installed_visits)} from the installed app`),
                 card(t.listens, 'Listens', `${fmt(t.listens_all)} all time`),
                 card(t.raters, 'Have rated songs', 'all time'),
