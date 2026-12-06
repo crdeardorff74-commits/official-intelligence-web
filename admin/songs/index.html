@@ -156,6 +156,11 @@
                     </label>
                 </div>
 
+                <div class="form-group">
+                    <label>CLEAN VERSION OF (Digeratist plays this one instead of that explicit song when a listener hides explicit songs, and uses that song's cover)</label>
+                    <select id="songCleanOf"></select>
+                </div>
+
                 <div class="form-row">
                     <div class="form-group">
                         <label>CREATED (when the song was made — Digeratist shuffle favours newer songs)</label>
@@ -415,7 +420,7 @@
                     <div class="song-row">
                         ${thumb}
                         <div>
-                            <div class="song-label">${escapeHtml(s.label)}${s.explicit ? ' <span title="Explicit — skipped on family-strict platforms">🔞</span>' : ''}${s.instrumental ? ' <span title="Instrumental — no lyrics">🎹</span>' : ''}</div>
+                            <div class="song-label">${escapeHtml(s.label)}${s.explicit ? ' <span title="Explicit — skipped on family-strict platforms">🔞</span>' : ''}${s.instrumental ? ' <span title="Instrumental — no lyrics">🎹</span>' : ''}${cleanOfLabel(s)}</div>
                             <div class="song-meta">${escapeHtml(s.key)} · <code>${escapeHtml(s.filename)}</code> · ${created}</div>
                             <div class="chips" style="margin-top: 0.3rem;">${chips || '<span class="song-meta">unassigned</span>'}</div>
                             <div class="chips" style="margin-top: 0.3rem;">${plChips || '<span class="song-meta">no playlist</span>'}</div>
@@ -444,6 +449,13 @@
             document.getElementById('songFilename').value = song?.filename || '';
             document.getElementById('songExplicit').checked = !!song?.explicit;
             document.getElementById('songInstrumental').checked = !!song?.instrumental;
+            // Only explicit songs that aren't clean versions themselves can be an original.
+            const originals = allSongs
+                .filter(o => o.explicit && !o.clean_of_id && o.id !== song?.id)
+                .sort((a, b) => a.label.localeCompare(b.label));
+            document.getElementById('songCleanOf').innerHTML = '<option value="">— not a clean version —</option>' +
+                originals.map(o => `<option value="${o.id}">${escapeHtml(o.label)} (${escapeHtml(o.key)})</option>`).join('');
+            document.getElementById('songCleanOf').value = song?.clean_of_id || '';
             // New songs default to today: they're almost always added right after being made.
             document.getElementById('songCreated').value = song ? (song.created_on || '').slice(0, 10) : new Date().toISOString().slice(0, 10);
             document.getElementById('songSuno').value = song?.suno_id ? `https://suno.com/song/${song.suno_id}` : '';
@@ -467,6 +479,11 @@
 
         function hideEditor() {
             document.getElementById('editor').classList.remove('active');
+        }
+
+        function cleanOfLabel(s) {
+            const o = s.clean_of_id && allSongs.find(x => x.id === s.clean_of_id);
+            return o ? ` <span class="song-meta" title="Plays instead of the explicit version when explicit songs are hidden">🧼 clean of ${escapeHtml(o.label)}</span>` : '';
         }
 
         function editSong(id) {
@@ -495,6 +512,7 @@
                 instrumental: document.getElementById('songInstrumental').checked,
                 created_on: document.getElementById('songCreated').value,
                 suno_id: document.getElementById('songSuno').value.trim(),
+                clean_of_id: Number(document.getElementById('songCleanOf').value) || null,
                 cover_url: document.getElementById('songCover').value.trim(),
                 playlist_ids: [...document.querySelectorAll('#playlistGrid input:checked')].map(cb => Number(cb.dataset.playlist)),
                 memberships
