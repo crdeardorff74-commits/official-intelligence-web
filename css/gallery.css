@@ -198,7 +198,7 @@ main {
 }
 .section-header::before { content: none; animation: none; }
 
-/* ── Home: hero (compact: one line of headline) ─────────────────────── */
+/* ── Home: hero (tagline + byline; the headline went, Ryan 2026-12-06) ─────────────────────── */
 .hero { padding: 0 0 clamp(1rem, 2.2vw, 1.5rem); }
 .hero .eyebrow {
     font-size: 0.72rem;
@@ -206,15 +206,6 @@ main {
     letter-spacing: 0.18em;
     color: var(--g-cyan);
     margin-bottom: 0.3rem;
-}
-.hero h1 {
-    font-family: var(--g-font);
-    font-size: clamp(1.5rem, 2.4vw, 2.1rem);
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1.15;
-    color: var(--g-text);
-    margin-bottom: 0.25rem;
 }
 .hero .hero-by { font-size: 0.95rem; color: var(--g-muted); }
 .hero .hero-by a { color: var(--g-soft); text-decoration: none; border-bottom: 1px dotted var(--g-dim); }

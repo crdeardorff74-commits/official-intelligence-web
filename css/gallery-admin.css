@@ -1,0 +1,133 @@
+/* ==========================================================================
+   Dark gallery for the admin pages (Ryan, 2026-12-06: "update the admin
+   pages to match the style").
+
+   Loaded on the six admin pages right after style.css + gallery.css and
+   BEFORE each page's own <style>, so a page's layout rules still win. The
+   pages' own styles were written for the terminal look: hard-coded pixel
+   fonts and the neon colour variables. Rather than rewrite ~7,000 lines
+   of them, this file:
+     1. points the old font names at Inter: 'Press Start 2P' and 'VT323'
+        are re-declared here as Inter, with size-adjust so text keeps the
+        size the pages were laid out for (the pages no longer load the
+        real pixel fonts);
+     2. remaps the old colour variables to the gallery palette;
+     3. undoes the parts of gallery.css meant only for the public pages.
+   ========================================================================== */
+
+/* 1. Old font names → Inter (Google's latin variable file, all weights). */
+@font-face {
+    font-family: 'Press Start 2P';
+    src: local('Inter'), url(https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2) format('woff2');
+    font-weight: 100 900;
+    font-display: swap;
+    size-adjust: 135%;   /* the pixel font's caps fill the em; Inter's are ~0.73 of it */
+}
+@font-face {
+    font-family: 'VT323';
+    src: local('Inter'), url(https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2) format('woff2');
+    font-weight: 100 900;
+    font-display: swap;
+    size-adjust: 82%;    /* VT323 draws small for its size */
+}
+
+/* 2. The terminal palette's variables, mapped onto the gallery's. */
+:root {
+    --bg-dark: #0d0d14;
+    --bg-darker: #171722;
+    --text-primary: #ececf4;
+    --text-secondary: #ff4fa3;
+    --text-tertiary: #c4c4d6;
+    --text-dim: #6c6c86;
+    --neon-pink: #ff4fa3;      /* was amber: headings and accents */
+    --neon-blue: #3de0ff;
+    --neon-purple: #8b5cf6;
+    --neon-green: #3ddc97;     /* success / "published" / human */
+    --grid-color: #23233a;
+    --primary: #3de0ff;        /* used by the stats pages, never defined before */
+}
+
+/* 3. Public-page choices that don't suit a data page. */
+html {
+    font-size: clamp(14px, 1.5vw, 18px);   /* style.css's: the pages were sized to it */
+    -webkit-user-select: text;
+    user-select: text;                     /* numbers and names get copied from here */
+    -webkit-touch-callout: default;
+}
+body { line-height: 1.45; }
+main {
+    max-width: min(87.5rem, 95vw);
+    margin: 0 auto;
+    padding: clamp(1rem, 3vw, 1.75rem) clamp(1rem, 2vw, 1.25rem);
+}
+* { text-shadow: none !important; }
+
+/* Headers and buttons in the gallery's manner. */
+.admin-header h1 {
+    font-family: var(--g-font);
+    font-size: clamp(1.1rem, 1.8vw, 1.45rem);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--g-text);
+}
+.admin-header h2, .editor h2 {
+    font-family: var(--g-font);
+    font-size: clamp(0.95rem, 1.4vw, 1.1rem);
+    font-weight: 700;
+    color: var(--g-text);
+}
+.btn, .btn-primary {
+    font-family: var(--g-font);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--g-soft);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--g-line-hi);
+    border-radius: 2rem;
+}
+.btn:hover, .btn-primary:hover {
+    color: var(--g-cyan);
+    border-color: var(--g-cyan);
+    background: rgba(61, 224, 255, 0.08);
+    filter: none;
+    box-shadow: none;
+}
+.btn-danger { color: #ff6b81; border-color: rgba(255, 107, 129, 0.5); }
+.btn-danger:hover { color: #ff6b81; border-color: #ff6b81; background: rgba(255, 107, 129, 0.1); }
+.btn-small { font-size: 0.75rem; }
+
+select, .form-group select, .form-group textarea {
+    font-family: var(--g-font);
+    background: var(--g-bg);
+    color: var(--g-text);
+    border: 1px solid var(--g-line-hi);
+    border-radius: 0.5rem;
+}
+select { padding: 0.3rem 0.5rem; }
+
+.post-item, .editor {
+    background: var(--g-card);
+    border: 1px solid var(--g-line);
+    border-radius: var(--g-radius);
+}
+.post-item:hover { border-color: var(--g-line-hi); }
+.post-status { font-family: var(--g-font); font-weight: 700; border: none; border-radius: 2rem; }
+.status-published { background: rgba(61, 220, 151, 0.12); }
+.status-draft { background: rgba(255, 79, 163, 0.12); }
+.message.success { background: rgba(61, 220, 151, 0.12); border: 1px solid var(--g-green); border-radius: 0.5rem; }
+.message.error { background: rgba(255, 107, 129, 0.12); border: 1px solid #ff6b81; color: #ff6b81; border-radius: 0.5rem; }
+
+table { font-variant-numeric: tabular-nums; }
+
+/* The stats pages' own cards and tabs. `body` in front so these outrank the
+   pages' own rules (which load after this file); colours, padding and
+   sizes stay theirs. */
+body .stat-card, body .panel {
+    background: var(--g-card);
+    border: 1px solid var(--g-line);
+    border-radius: 0.75rem;
+}
+body .stat-value { font-weight: 700; }
+body .stat-label { letter-spacing: 0.06em; }
+body .tab-btn, body .window-tab, body .stage-tab { border-radius: 2rem; font-weight: 600; }
+body .tab-btn.active { color: var(--g-text); border-color: var(--g-cyan); background: rgba(61, 224, 255, 0.1); }
