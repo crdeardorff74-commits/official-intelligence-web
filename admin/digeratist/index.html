@@ -10,10 +10,16 @@
         main { max-width: 100% !important; width: 100% !important; padding: 1vw 2vw !important; box-sizing: border-box; }
         /* Fixed-width cards on the left, the daily chart fills the rest of the
            row at the cards' height; it drops below them on a narrow screen. */
-        .top-row { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 1rem 0; align-items: stretch; }
-        .stat-grid { display: flex; flex-wrap: wrap; gap: 0.6rem; flex: 0 1 auto; align-items: stretch; }
-        .stat-card { width: 7.5rem; box-sizing: border-box; background: rgba(0, 255, 0, 0.1); border: 1px solid var(--primary); padding: 0.5rem 0.5rem; text-align: center; }
-        .daily-panel { flex: 1 1 20rem; display: flex; flex-direction: column; padding: 0.5rem 0.75rem; }
+        /* A grid, not wrapping flex: the wrapping flex row measured itself as if
+           wrapped and stretched the cards to nearly twice their height. */
+        .top-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.6rem; margin: 1rem 0; }
+        .stat-grid { display: grid; grid-auto-flow: column; grid-auto-columns: 7.5rem; gap: 0.6rem; }
+        @media (max-width: 75rem) {
+            .top-row { grid-template-columns: minmax(0, 1fr); }
+            .stat-grid { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, 7.5rem); }
+        }
+        .stat-card { box-sizing: border-box; background: rgba(0, 255, 0, 0.1); border: 1px solid var(--primary); padding: 0.5rem 0.5rem; text-align: center; }
+        .daily-panel { display: flex; flex-direction: column; padding: 0.5rem 0.75rem; }
         .daily-panel h3 { margin-bottom: 0.25rem; }
         .daily-panel .daily { flex: 1; height: auto; min-height: 2.5rem; margin-top: 0; }
         .daily-panel .hint { font-size: 0.8rem; margin: 0.2rem 0 0; }
@@ -35,6 +41,22 @@
         .controls { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
         .controls select { padding: 0.4rem; background: var(--bg-dark); border: 2px solid var(--text-dim); color: var(--text-primary); font-family: 'VT323', monospace; font-size: 1rem; }
         .empty { color: var(--text-dim); padding: 0.5rem 0; }
+        #adminContent { flex-direction: column; }
+        .panel.col { display: flex; flex-direction: column; }
+        .panel .sub-h, .sec + .sec h3 { margin-top: 1.25rem; }
+        .sec { display: flex; flex-direction: column; min-height: 0; }
+        /* Wide window: the page fits the screen. The four columns fill what's
+           left under the cards; each list scrolls inside its own column. */
+        @media (min-width: 75rem) {
+            main { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+            #adminContent { flex: 1; min-height: 0; }
+            .panels { flex: 1; min-height: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+            .panel.col { min-height: 0; overflow: hidden; }
+            .panel.col .scroll { max-height: none; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+            .panel.col .sec.third { flex: 0 1 auto; max-height: calc((100% - 3rem) / 3); }   /* 3rem: the hint above them */
+            .panel.col .sec.third .scroll { flex: 0 1 auto; }
+            .panel.links-col { overflow-y: auto; }
+        }
     </style>
 </head>
 <body>
@@ -74,46 +96,49 @@
             </div>
 
             <div class="panels">
-                <div class="panel">
+                <!-- Four columns that fit one screen on a wide window (Ryan,
+                     2026-12-06): listens | ratings | shares | links + devices. -->
+                <div class="panel col">
                     <h3>🎧 MOST LISTENED</h3>
                     <div class="hint">A listen counts after 30 seconds of play (or the whole song, if shorter). Same listener + same song within a minute counts once.</div>
                     <div id="topListened" class="scroll"></div>
                 </div>
-                <div class="panel">
-                    <h3>⭐⭐⭐ RATED THREE STARS</h3>
+                <div class="panel col">
                     <div class="hint">Current ratings, all time. Listeners = how many people rate it this way now.</div>
-                    <div id="rated3" class="scroll"></div>
+                    <!-- Each rating takes up to a third of the box, then scrolls. -->
+                    <div class="sec third">
+                        <h3>⭐⭐⭐ RATED THREE STARS</h3>
+                        <div id="rated3" class="scroll"></div>
+                    </div>
+                    <div class="sec third">
+                        <h3>⭐ RATED ONE STAR</h3>
+                        <div id="rated1" class="scroll"></div>
+                    </div>
+                    <div class="sec third">
+                        <h3>🚫 RATED ZERO STARS (never play)</h3>
+                        <div id="rated0" class="scroll"></div>
+                    </div>
                 </div>
-                <div class="panel">
-                    <h3>⭐ RATED ONE STAR</h3>
-                    <div id="rated1" class="scroll"></div>
-                </div>
-                <div class="panel">
-                    <h3>🚫 RATED ZERO STARS (never play)</h3>
-                    <div id="rated0" class="scroll"></div>
-                </div>
-                <div class="panel">
+                <div class="panel col">
                     <h3>📤 SHARES</h3>
                     <div class="hint">Share-button clicks, by platform: shares of the whole app and of single songs together.</div>
                     <div id="shares"></div>
-                    <h3 style="margin-top: 1.25rem;">📥 ARRIVALS FROM SHARED LINKS</h3>
+                    <h3 class="sub-h">📥 ARRIVALS FROM SHARED LINKS</h3>
                     <div class="hint">Visits that came in through a shared link (?via=…).</div>
                     <div id="arrivals"></div>
-                </div>
-                <div class="panel">
-                    <h3>🎵 SONG SHARES</h3>
+                    <h3 class="sub-h">🎵 SONG SHARES</h3>
                     <div class="hint">Shares of one song (the "Share" link under the song title). Opens = visits that arrived on that song's shared link.</div>
                     <div id="songShares" class="scroll"></div>
                 </div>
-                <div class="panel">
+                <div class="panel col links-col">
                     <h3>🔗 SUNO LINK CLICKS</h3>
                     <div id="suno"></div>
-                    <h3 style="margin-top: 1.25rem;">🎮 GAME LINK CLICKS</h3>
+                    <h3 class="sub-h">🎮 GAME LINK CLICKS</h3>
                     <div class="hint">Clicks on a game's name anywhere in the app.</div>
                     <div id="games"></div>
-                    <h3 style="margin-top: 1.25rem;">📱 DEVICES</h3>
+                    <h3 class="sub-h">📱 DEVICES</h3>
                     <div id="devices"></div>
-                    <h3 style="margin-top: 1.25rem;">🌐 LANGUAGES</h3>
+                    <h3 class="sub-h">🌐 LANGUAGES</h3>
                     <div id="languages"></div>
                 </div>
             </div>
@@ -130,7 +155,7 @@
                 const res = await fetch(`${API_URL}/auth/me`, { headers: { 'Authorization': `Bearer ${token}` } });
                 const data = await res.json();
                 if (data.user && data.user.is_admin) {
-                    document.getElementById('adminContent').style.display = 'block';
+                    document.getElementById('adminContent').style.display = 'flex';
                     load();
                     setInterval(() => { if (!document.hidden) load(true); }, AUTO_REFRESH_MS);
                 } else {
