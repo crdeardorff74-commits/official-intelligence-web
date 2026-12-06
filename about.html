@@ -7,7 +7,9 @@
     <meta name="description" content="Official Intelligence is the personal game label of C. Ryan Deardorff, an independent solo developer in the United States. Who I am, and how to reach me.">
     <meta name="author" content="Christopher Ryan Deardorff">
     <link rel="canonical" href="https://official-intelligence.art/about">
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -50,6 +52,11 @@
          for EEA/UK/CH visitors (no consent banner needed). Conversions
          themselves are sent from the game, not here. See js/ads.js. -->
     <script src="/js/ads.js"></script>
+    <!-- Dark gallery look + TANTЯO's starfield (2026-12-06). Last in <head>
+         so it overrides style.css and the page's own <style>. Public pages
+         only: the admin pages keep the terminal look. -->
+    <link rel="stylesheet" href="/css/gallery.css">
+    <script src="/js/starfield.js" defer></script>
 </head>
 <body>
     <header>
@@ -58,8 +65,10 @@
         <div class="byline">an independent solo project by C. Ryan Deardorff — not a company</div>
 
         <nav>
-            <a href="/">HOME</a>
-            <a href="/blog">BLOG</a>
+            <a href="/#games">Games</a>
+            <a href="https://digeratist.official-intelligence.art/?via=site" target="_blank" rel="noopener">Soundtracks</a>
+            <a href="/blog">Blog</a>
+            <a href="/about" class="active">About</a>
         </nav>
     </header>
 

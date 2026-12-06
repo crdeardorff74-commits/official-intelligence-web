@@ -5,7 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Blog - Official Intelligence</title>
     
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/style.css">
     <style>
         .blog-list {
@@ -128,6 +130,11 @@
          for EEA/UK/CH visitors (no consent banner needed). Conversions
          themselves are sent from the game, not here. See js/ads.js. -->
     <script src="/js/ads.js"></script>
+    <!-- Dark gallery look + TANTЯO's starfield (2026-12-06). Last in <head>
+         so it overrides style.css and the page's own <style>. Public pages
+         only: the admin pages keep the terminal look. -->
+    <link rel="stylesheet" href="/css/gallery.css">
+    <script src="/js/starfield.js" defer></script>
 </head>
 <body>
     <header>
@@ -135,8 +142,10 @@
         <div class="tagline">TRANSMISSION LOG</div>
         
         <nav>
-            <a href="/">HOME</a>
-            <a href="/blog" class="active">BLOG</a>
+            <a href="/#games">Games</a>
+            <a href="https://digeratist.official-intelligence.art/?via=site" target="_blank" rel="noopener">Soundtracks</a>
+            <a href="/blog" class="active">Blog</a>
+            <a href="/about">About</a>
         </nav>
         
         <!-- Filled in by auth.js: user info + ADMIN link when logged in,
@@ -146,7 +155,7 @@
     
     <main>
         <section>
-            <h1 class="section-header">TRANSMISSION LOG</h1>
+            <h1 class="section-header">Blog</h1>
             
             <div class="blog-list" id="blogList">
                 <div class="loading">

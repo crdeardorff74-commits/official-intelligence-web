@@ -6,7 +6,9 @@
     <title>Privacy Policy - Official Intelligence</title>
     <meta name="description" content="Privacy Policy for Official Intelligence games and website.">
     <link rel="canonical" href="https://official-intelligence.art/privacy">
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/style.css">
     <style>
         .legal { max-width: 54rem; margin: 0 auto; padding: clamp(1.5rem, 4vw, 3rem) clamp(1rem, 3vw, 2rem); line-height: 1.7; font-size: clamp(1rem, 1.6vw, 1.2rem); }
@@ -26,6 +28,11 @@
          for EEA/UK/CH visitors (no consent banner needed). Conversions
          themselves are sent from the game, not here. See js/ads.js. -->
     <script src="/js/ads.js"></script>
+    <!-- Dark gallery look + TANTЯO's starfield (2026-12-06). Last in <head>
+         so it overrides style.css and the page's own <style>. Public pages
+         only: the admin pages keep the terminal look. -->
+    <link rel="stylesheet" href="/css/gallery.css">
+    <script src="/js/starfield.js" defer></script>
 </head>
 <body>
     <header>
@@ -33,8 +40,10 @@
         <div class="tagline">PRIVACY POLICY</div>
 
         <nav>
-            <a href="/">HOME</a>
-            <a href="/blog">BLOG</a>
+            <a href="/#games">Games</a>
+            <a href="https://digeratist.official-intelligence.art/?via=site" target="_blank" rel="noopener">Soundtracks</a>
+            <a href="/blog">Blog</a>
+            <a href="/about">About</a>
         </nav>
     </header>
 

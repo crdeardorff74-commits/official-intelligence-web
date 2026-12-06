@@ -227,8 +227,9 @@
                 ['Song', 'Shares', 'Sharers', 'Opens'],
                 (d.shares_by_song || []).map(r => [esc(r.label), fmt(r.shares), fmt(r.sharers), fmt(r.opens)]),
                 'No single songs shared in this period.');
-            // A game slug here means that game's end-credits link, not a share.
-            const GAME_VIA = { tantro: 'TANTЯO credits', circuitousness: 'Circuitousness credits' };
+            // A game slug here means that game's end-credits link, not a share;
+            // 'site' is the Digeratist banner on the OI home page.
+            const GAME_VIA = { tantro: 'TANTЯO credits', circuitousness: 'Circuitousness credits', site: 'OI website' };
             document.getElementById('arrivals').innerHTML = simple(
                 d.arrivals_by_via.map(r => ({ ...r, value: GAME_VIA[r.value] || r.value })), 'Came from');
             document.getElementById('suno').innerHTML = simple(d.suno_by_link, 'Link');

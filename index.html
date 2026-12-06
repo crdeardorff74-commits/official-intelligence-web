@@ -26,7 +26,9 @@
 	<meta name="twitter:image" content="https://res.cloudinary.com/dzlhmwvlx/image/upload/v1764977477/BLOCKCHaiNSTO%D0%AFM_thumb_pceyvy.png">
     
     <!-- Retro Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- Structured data. States in machine-readable form what the prose says:
          this site, and every game on it, is the work of one named individual.
@@ -104,16 +106,21 @@
          for EEA/UK/CH visitors (no consent banner needed). Conversions
          themselves are sent from the game, not here. See js/ads.js. -->
     <script src="/js/ads.js"></script>
+    <!-- Dark gallery look + TANTЯO's starfield (2026-12-06). Last in <head>
+         so it overrides style.css and the page's own <style>. Public pages
+         only: the admin pages keep the terminal look. -->
+    <link rel="stylesheet" href="/css/gallery.css">
+    <script src="/js/starfield.js" defer></script>
 </head>
 <body>
     <header>
-        <div class="logo">Official Intelligence</div>
-        <div class="tagline">FREE BROWSER GAMES · MADE BY ONE PERSON</div>
-        <div class="byline">an independent solo project by <a href="/about">C. Ryan Deardorff</a> — not a company</div>
+        <a href="/" class="logo">Official Intelligence</a>
         
         <nav>
-            <a href="/" class="active">HOME</a>
-            <a href="/blog">BLOG</a>
+            <a href="/#games">Games</a>
+            <a href="https://digeratist.official-intelligence.art/?via=site" target="_blank" rel="noopener">Soundtracks</a>
+            <a href="/blog">Blog</a>
+            <a href="/about">About</a>
         </nav>
         
         <!-- Filled in by auth.js: user info + ADMIN link when logged in,
@@ -122,73 +129,90 @@
     </header>
     
     <main>
-        <div style="display: flex; flex-direction: row; gap: 3em; flex-wrap: wrap;">
-        
-            <!-- Games Section -->
-            <div style="flex: 1; min-width: 280px;">
-                <h2 class="section-header">PLAY NOW</h2>
-                
-                <div class="games-grid">
-                    <a href="https://tantro.official-intelligence.art" class="game-card" target="_blank">
+        <!-- The tagline and byline live here on the home page (the inner
+             pages keep them under the header bar). -->
+        <section class="hero">
+            <p class="eyebrow">FREE BROWSER GAMES · MADE BY ONE PERSON</p>
+            <h1>Small games, made with care.</h1>
+            <p class="hero-by">An independent solo project by <a href="/about">C. Ryan Deardorff</a> — not a company.
+            No ads inside, nothing to buy.</p>
+        </section>
+
+        <section class="home-section" id="games">
+            <h2 class="section-header">PLAY NOW</h2>
+            <div class="play-grid">
+                <a href="https://tantro.official-intelligence.art" class="game-card feature" target="_blank" rel="noopener">
+                    <div class="game-card-image">
+                        <img src="https://images.official-intelligence.art/tantro/Tsunami.png" alt="TANTЯO: falling blocks hit by a tsunami">
+                    </div>
+                    <span class="status live">● Live</span>
+                    <div class="game-card-content">
+                        <h3>TANTЯO</h3>
+                        <p>A revolutionary twist on the classic falling blocks game. Journey through the solar system, survive cosmic disasters, and climb the leaderboards!
+                        It's like falling blocks on peyote while sneezing slowly for six hours...</p>
+                    </div>
+                </a>
+
+                <div class="play-side">
+                    <a href="https://circuitousness.official-intelligence.art" class="game-card" target="_blank" rel="noopener">
                         <div class="game-card-image">
-							<img src="https://images.official-intelligence.art/tantro/Tsunami.png" />
-                            <!-- div class="placeholder">⬛</div -->
+                            <img src="https://images.official-intelligence.art/circuitousness/Singular%203%20Paths.jpg" alt="Circuitousness: tiles of connected circuit paths">
                         </div>
+                        <span class="status live">● Live</span>
                         <div class="game-card-content">
-                            <h3>TANTЯO</h3>
-                            <p>A revolutionary twist on the classic falling blocks game. Journey through the solar system, survive cosmic disasters, and climb the leaderboards!
-							It's like falling blocks on peyote while sneezing slowly for six hours...</p>
-                            <span class="status live">● LIVE</span>
-                        </div>
-                    </a>
-                    
-					<a href="https://circuitousness.official-intelligence.art" class="game-card" target="_blank">
-                        <div class="game-card-image">
-							<img src="https://images.official-intelligence.art/circuitousness/Singular%203%20Paths.jpg" style="width: 100%;"/>
-                        </div>
-                        <div class="game-card-content">
-                            <h3>CIRCUITOUSNESS</h3>
+                            <h3>Circuitousness</h3>
                             <p>Twist tiles to get the paths to connect and complete the circuits.</p>
-                            <span class="status live">● LIVE</span>
                         </div>
                     </a>
-					
-                    <!-- div class="game-card">
-                        <div class="game-card-image">
-                            <div class="placeholder">?</div>
-                        </div>
+
+                    <div class="game-card soon">
                         <div class="game-card-content">
-                            <h3>PROJECT ???</h3>
-                            <p>Something new is brewing in the lab. Stay tuned for our next AI-enhanced gaming experience...</p>
-                            <span class="status coming-soon">COMING SOON</span>
+                            <span class="status coming-soon">Coming soon</span>
+                            <h3>Project ???</h3>
+                            <p>Something new is brewing. Stay tuned.</p>
                         </div>
-                    </div -->
-                </div>
-            </div>
-            
-            <!-- Blog Section -->
-            <div style="flex: 1; min-width: 280px;">
-                <h2 class="section-header">LATEST TRANSMISSIONS</h2>
-                
-                <div class="blog-posts" id="blogPosts">
-                    <!-- Blog posts will be loaded here -->
-                    <div class="blog-post">
-                        <h3>LOADING TRANSMISSIONS...</h3>
-                        <p class="excerpt">Establishing connection to the mainframe...</p>
                     </div>
                 </div>
-                
-                <a href="/blog" class="view-all">VIEW ALL POSTS →</a>
             </div>
-        
-        </div>
-        
+        </section>
+
+        <!-- Digeratist: The Soundtracks, the app with every song from the
+             games. ?via=site counts these arrivals in the app's stats. -->
+        <a class="digeratist-banner" href="https://digeratist.official-intelligence.art/?via=site" target="_blank" rel="noopener" aria-label="Digeratist: The Soundtracks — listen">
+            <img class="dg-icon" src="https://digeratist.official-intelligence.art/icons/icon-192x192.png" alt="" loading="lazy">
+            <span class="dg-text">
+                <svg class="dg-wordmark" viewBox="0 0 200 62" aria-hidden="true">
+                    <defs><linearGradient id="digeratistIce" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#f1f0ff"/><stop offset="1" stop-color="#bfe9ff"/></linearGradient></defs>
+                    <text x="1" y="38" textLength="198" lengthAdjust="spacingAndGlyphs" font-family="'Bebas Neue', Impact, 'Arial Narrow', sans-serif" font-size="46" fill="url(#digeratistIce)">DIGERATIST</text>
+                    <text x="1" y="58" textLength="198" lengthAdjust="spacingAndGlyphs" font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-weight="500" font-size="16" fill="#3de0ff">THE SOUNDTRACKS</text>
+                </svg>
+                <span class="dg-blurb">Every song from the games, in one free player.</span>
+            </span>
+            <span class="dg-cta">Listen ▸</span>
+        </a>
+
+        <section class="home-section">
+            <div class="section-row">
+                <h2 class="section-header">FROM THE BLOG</h2>
+                <a href="/blog" class="more">All posts →</a>
+            </div>
+            <div class="blog-posts" id="blogPosts">
+                <!-- Filled in by loadBlogPosts() below. -->
+                <div class="blog-post">
+                    <h3>Loading posts…</h3>
+                </div>
+            </div>
+        </section>
+
         <!-- Who makes this. Kept on the landing page, in plain language, on
              purpose: "Official Intelligence" reads like an institution, and the
              only thing that fixes that is naming the one person behind it where
              a visitor (or an ad reviewer) actually lands. -->
-        <section class="maker-card">
-            <h2 class="section-header">WHO MAKES THIS</h2>
+        <section class="home-section">
+        <h2 class="section-header">WHO MAKES THIS</h2>
+        <div class="maker-card">
+            <div class="maker-photo" aria-hidden="true">CRD</div>
+            <div class="maker-body">
             <p>Hi — I'm <strong>C. Ryan Deardorff</strong>, and I make these games myself.
             <em>Official Intelligence</em> is simply the name I publish them under: a
             <strong>one-person project</strong>, not a company, agency, or organization, and
@@ -200,6 +224,8 @@
                 <a href="/about">More about me</a> ·
                 <a href="mailto:privacy@official-intelligence.art">privacy@official-intelligence.art</a>
             </p>
+            </div>
+        </div>
         </section>
 
     </main>
@@ -276,8 +302,8 @@
                 } else {
                     container.innerHTML = `
                         <div class="blog-post">
-                            <h3>NO TRANSMISSIONS YET</h3>
-                            <p class="excerpt">Check back soon for updates!</p>
+                            <h3>No posts yet</h3>
+                            <p class="excerpt">Check back soon.</p>
                         </div>
                     `;
                 }
