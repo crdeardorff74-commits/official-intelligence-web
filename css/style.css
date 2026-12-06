@@ -19,6 +19,24 @@
     box-sizing: border-box;
 }
 
+/* Scrollbars in the terminal style (Ryan, 2026-12-06): a dark track with a
+   dim green edge, and a square neon-green thumb that glows on hover. Chromium
+   and Safari use the ::-webkit-scrollbar rules; Firefox gets the standard
+   properties, but only where the webkit ones aren't understood (Chrome 121+
+   ignores ::-webkit-scrollbar once scrollbar-color is set). */
+::-webkit-scrollbar { width: 0.6rem; height: 0.6rem; }
+::-webkit-scrollbar-track { background: var(--bg-darker); border-left: 1px solid var(--grid-color); }
+::-webkit-scrollbar-thumb {
+    background: rgba(0, 255, 136, 0.45);
+    border: 2px solid var(--bg-darker);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--neon-green); box-shadow: 0 0 0.4rem var(--neon-green); }
+::-webkit-scrollbar-corner { background: var(--bg-darker); }
+::-webkit-scrollbar-button { display: none; }
+@supports not selector(::-webkit-scrollbar) {
+    * { scrollbar-width: thin; scrollbar-color: rgba(0, 255, 136, 0.45) var(--bg-darker); }
+}
+
 html {
     font-size: clamp(14px, 1.5vw, 18px);
 }
