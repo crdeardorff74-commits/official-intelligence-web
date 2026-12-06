@@ -629,7 +629,8 @@ h1.section-header {
     .home .game-card h3 { font-size: 1.05rem; margin-bottom: 0.15rem; }
     .home .game-card.feature h3 { font-size: 1.3rem; }
     .home .game-card p { font-size: 0.86rem; line-height: 1.45; }
-    .home .game-card.feature p {
+    /* Two lines at most, so the longer write-up fits whichever card it sits in. */
+    .home .game-card p {
         display: -webkit-box;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
