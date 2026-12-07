@@ -296,6 +296,28 @@
         // is kept. Filtering on the dots alone would hide exactly the rows
         // that prove the dots are unreliable, which is the one mistake this
         // filter must not make.
+        // Daily Visits span picker (Ryan, 2026-12-07). The API already sends
+        // ~30 days of daily rows, so changing the span is a re-render over
+        // the cached rows, never a refetch. Sticky per browser.
+        const DAILY_SPANS = [3, 7, 14, 21, 30];
+        const DAILY_SPAN_KEY = 'circ_admin_dailySpan';
+        let dailySpan = (function () {
+            try {
+                const n = parseInt(localStorage.getItem(DAILY_SPAN_KEY), 10);
+                return DAILY_SPANS.includes(n) ? n : 14;
+            } catch (e) { return 14; }
+        })();
+        function setDailySpan(n) {
+            dailySpan = n;
+            try { localStorage.setItem(DAILY_SPAN_KEY, String(n)); } catch (e) {}
+            renderDailyChart();
+        }
+        function dailySpanButtons() {
+            return DAILY_SPANS.map(n => {
+                const on = n === dailySpan;
+                return `<button onclick="setDailySpan(${n})" title="Show the last ${n} days" style="background:${on ? 'rgba(61,224,255,0.1)' : 'none'};border:1px solid ${on ? 'var(--primary)' : 'rgba(255,255,255,0.25)'};color:${on ? 'var(--primary)' : 'var(--text-dim)'};border-radius:3px;cursor:pointer;font-size:10px;padding:1px 6px;margin-left:4px;vertical-align:middle;">${n}D</button>`;
+            }).join('');
+        }
         const QUIET_HIDE_KEY = 'circ_admin_hideQuietVisits';
         let quietHidden = (function () {
             try { return localStorage.getItem(QUIET_HIDE_KEY) === '1'; }
@@ -750,19 +772,19 @@
             el.innerHTML = html;
         }
 
-        // Stacked horizontal bars per day, last 30 days. Same color
+        // Stacked horizontal bars per day, last `dailySpan` days. Same color
         // palette + ordering as Tantro's admin page so the visual reads
         // the same when you switch between projects.
         function renderDailyChart() {
-            // API returns up to 30 days ascending; show only the newest 14.
-            const days = ((cachedStats && cachedStats.daily_visits) || []).slice(-14);
+            // API returns up to 30 days ascending; show the newest `dailySpan`.
+            const days = ((cachedStats && cachedStats.daily_visits) || []).slice(-dailySpan);
             if (days.length === 0) {
                 document.getElementById('visitChart').innerHTML = '';
                 return;
             }
             const maxVisits = Math.max(...days.map(d => d.visits));
             const bw = maxVisits > 0 ? 100 / maxVisits : 0;
-            let html = '<h3 style="margin-bottom: 10px; color: var(--primary);">> Daily Visits (14 days)</h3>';
+            let html = `<h3 style="margin-bottom: 10px; color: var(--primary);">> Daily Visits (${dailySpan} days) ${dailySpanButtons()}</h3>`;
             html += '<div style="font-family: monospace; font-size: 12px;">';
             // Most-recent day on top (the API returns ascending by date).
             [...days].reverse().forEach(d => {

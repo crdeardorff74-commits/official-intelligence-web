@@ -1022,6 +1022,61 @@ ${bug.debug_log ? escapeHtml(bug.debug_log) : '<em>No debug log</em>'}
                 </div>`;
         }
 
+        // Daily Visits span picker (Ryan, 2026-12-07). The API already sends
+        // ~30 days of daily rows, so changing the span is a re-render over
+        // the cached rows, never a refetch. Sticky per browser.
+        const DAILY_SPANS = [3, 7, 14, 21, 30];
+        const DAILY_SPAN_KEY = 'tantro_admin_dailySpan';
+        let dailySpan = (function () {
+            try {
+                const n = parseInt(localStorage.getItem(DAILY_SPAN_KEY), 10);
+                return DAILY_SPANS.includes(n) ? n : 14;
+            } catch (e) { return 14; }
+        })();
+        function setDailySpan(n) {
+            dailySpan = n;
+            try { localStorage.setItem(DAILY_SPAN_KEY, String(n)); } catch (e) {}
+            renderDailyChart();
+        }
+        function dailySpanButtons() {
+            return DAILY_SPANS.map(n => {
+                const on = n === dailySpan;
+                return `<button onclick="setDailySpan(${n})" title="Show the last ${n} days" style="background:${on ? 'rgba(61,224,255,0.1)' : 'none'};border:1px solid ${on ? 'var(--primary)' : 'rgba(255,255,255,0.25)'};color:${on ? 'var(--primary)' : 'var(--text-dim)'};border-radius:3px;cursor:pointer;font-size:10px;padding:1px 6px;margin-left:4px;vertical-align:middle;">${n}D</button>`;
+            }).join('');
+        }
+        let dailyVisitRows = [];
+        function renderDailyChart() {
+            // Daily chart (text-based bar chart). The API returns up
+            // to 30 days ascending; show the newest `dailySpan`.
+            const dailyDays = dailyVisitRows.slice(-dailySpan);
+            if (dailyDays.length === 0) { document.getElementById('visitChart').innerHTML = ''; return; }
+            const maxVisits = Math.max(...dailyDays.map(d => d.visits));
+            const barWidth = maxVisits > 0 ? 100 / maxVisits : 0;
+
+            let chartHtml = `<h3 style="margin-bottom: 10px; color: var(--primary);">> Daily Visits (${dailySpan} days) ${dailySpanButtons()}</h3>`;
+            chartHtml += '<div style="font-family: monospace; font-size: 12px;">';
+            // Most-recent day on top (the API returns ascending by date).
+            [...dailyDays].reverse().forEach(d => {
+                const visitBar = Math.round(d.visits * barWidth);
+                const startedBar = Math.round(d.started * barWidth);
+                const finishedBar = Math.round(d.finished * barWidth);
+                const date = d.day.substring(5); // MM-DD
+                chartHtml += `<div style="margin: 0.1rem 0; display: flex; align-items: center; gap: 8px;">
+                    <span style="width: 50px; color: var(--text-dim);">${date}</span>
+                    <div style="flex: 1; position: relative; height: 0.75rem; background: rgba(255,255,255,0.05);">
+                        <div style="position: absolute; height: 100%; width: ${visitBar}%; background: rgba(0,150,255,0.4);"></div>
+                        <div style="position: absolute; height: 100%; width: ${startedBar}%; background: rgba(255,200,0,0.5);"></div>
+                        <div style="position: absolute; height: 100%; width: ${finishedBar}%; background: rgba(255,80,80,0.6);"></div>
+                        <div style="position: absolute; height: 100%; width: ${Math.round((d.shared || 0) * barWidth)}%; background: rgba(180,80,255,0.6);"></div>
+                    </div>
+                    <span style="width: 140px; text-align: right; color: var(--text-dim);">${d.visits}/${d.started}/${d.finished}/${d.shared || 0}</span>
+                </div>`;
+            });
+            chartHtml += '</div>';
+            chartHtml += '<div style="margin-top: 5px; font-size: 11px; color: var(--text-dim);"><span style="color: rgba(0,150,255,0.7);">■</span> Visits &nbsp; <span style="color: rgba(255,200,0,0.8);">■</span> Started &nbsp; <span style="color: rgba(255,80,80,0.8);">■</span> Finished &nbsp; <span style="color: rgba(180,80,255,0.8);">■</span> Shared</div>';
+            document.getElementById('visitChart').innerHTML = chartHtml;
+        }
+
         function setWindow(btn, win) {
             document.querySelectorAll('.window-tab').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
@@ -1072,36 +1127,9 @@ ${bug.debug_log ? escapeHtml(bug.debug_log) : '<em>No debug log</em>'}
                         document.getElementById('visitPlays').innerHTML = playsHtml;
                     }
 
-                    // Daily chart (text-based bar chart). The API returns up
-                    // to 30 days ascending; show only the newest 14.
-                    const dailyDays = (data.daily_visits || []).slice(-14);
-                    if (dailyDays.length > 0) {
-                        const maxVisits = Math.max(...dailyDays.map(d => d.visits));
-                        const barWidth = maxVisits > 0 ? 100 / maxVisits : 0;
+                    dailyVisitRows = data.daily_visits || [];
+                    renderDailyChart();
 
-                        let chartHtml = '<h3 style="margin-bottom: 10px; color: var(--primary);">> Daily Visits (14 days)</h3>';
-                        chartHtml += '<div style="font-family: monospace; font-size: 12px;">';
-                        // Most-recent day on top (the API returns ascending by date).
-                        [...dailyDays].reverse().forEach(d => {
-                            const visitBar = Math.round(d.visits * barWidth);
-                            const startedBar = Math.round(d.started * barWidth);
-                            const finishedBar = Math.round(d.finished * barWidth);
-                            const date = d.day.substring(5); // MM-DD
-                            chartHtml += `<div style="margin: 0.1rem 0; display: flex; align-items: center; gap: 8px;">
-                                <span style="width: 50px; color: var(--text-dim);">${date}</span>
-                                <div style="flex: 1; position: relative; height: 0.75rem; background: rgba(255,255,255,0.05);">
-                                    <div style="position: absolute; height: 100%; width: ${visitBar}%; background: rgba(0,150,255,0.4);"></div>
-                                    <div style="position: absolute; height: 100%; width: ${startedBar}%; background: rgba(255,200,0,0.5);"></div>
-                                    <div style="position: absolute; height: 100%; width: ${finishedBar}%; background: rgba(255,80,80,0.6);"></div>
-                                    <div style="position: absolute; height: 100%; width: ${Math.round((d.shared || 0) * barWidth)}%; background: rgba(180,80,255,0.6);"></div>
-                                </div>
-                                <span style="width: 140px; text-align: right; color: var(--text-dim);">${d.visits}/${d.started}/${d.finished}/${d.shared || 0}</span>
-                            </div>`;
-                        });
-                        chartHtml += '</div>';
-                        chartHtml += '<div style="margin-top: 5px; font-size: 11px; color: var(--text-dim);"><span style="color: rgba(0,150,255,0.7);">■</span> Visits &nbsp; <span style="color: rgba(255,200,0,0.8);">■</span> Started &nbsp; <span style="color: rgba(255,80,80,0.8);">■</span> Finished &nbsp; <span style="color: rgba(180,80,255,0.8);">■</span> Shared</div>';
-                        document.getElementById('visitChart').innerHTML = chartHtml;
-                    }
                     
                     // Top referrers
                     if (data.top_referrers && data.top_referrers.length > 0) {
