@@ -93,7 +93,6 @@
                     <option value="3650">All time</option>
                 </select>
                 <button class="btn btn-primary" onclick="load()">↻ REFRESH</button>
-                <span id="updated" style="opacity:0.6;font-size:0.8rem;"></span>
                 <button class="btn btn-primary" onclick="openListeners()" title="Every listener id, to find and wipe test traffic">👤 LISTENERS</button>
                 <a href="/admin" class="btn btn-primary">← BACK TO ADMIN</a>
             </div>
@@ -213,8 +212,6 @@
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 render(await res.json());
                 lastLoad = Date.now();
-                document.getElementById('updated').textContent =
-                    `Updated ${new Date().toLocaleTimeString()} · auto every 30 s`;
             } catch (e) {
                 if (!auto) showMessage('Failed to load stats: ' + e.message, 'error');
             } finally {
