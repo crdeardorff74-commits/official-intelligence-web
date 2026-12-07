@@ -1006,14 +1006,18 @@ ${bug.debug_log ? escapeHtml(bug.debug_log) : '<em>No debug log</em>'}
             const fr  = isLifetime ? d.finish_rate    : d['finish_rate' + suffix];
             const shr = isLifetime ? d.share_rate     : d['share_rate'  + suffix];
             document.getElementById('visitStats').innerHTML = `
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 15px;">
-                    <div class="stat-card"><div class="stat-value">${v}</div><div class="stat-label">Total Visits</div></div>
-                    <div class="stat-card"><div class="stat-value">${st}</div><div class="stat-label">Started Game</div></div>
-                    <div class="stat-card"><div class="stat-value">${fi}</div><div class="stat-label">Finished Game</div></div>
-                    <div class="stat-card"><div class="stat-value">${sh}</div><div class="stat-label">Shared Game</div></div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 15px;">
+                    <div class="stat-card"><div class="stat-value">${v}</div><div class="stat-label">Visits</div></div>
+                    <div class="stat-card"><div class="stat-value">${st}</div><div class="stat-label">Started</div></div>
+                    <div class="stat-card"><div class="stat-value">${fi}</div><div class="stat-label">Finished</div></div>
+                    <div class="stat-card"><div class="stat-value">${sh}</div><div class="stat-label">Shared</div></div>
                     <div class="stat-card">
-                        <div class="stat-value">${sr}% <span style="white-space:nowrap;">→&nbsp;${fr}%</span> <span style="white-space:nowrap;">→&nbsp;${shr}%</span></div>
-                        <div class="stat-label">Start / Finish / Share Rate</div>
+                        <!-- 0.85em: TANTRO's rates run two characters longer than
+                             Circuitousness's (84.2% vs 48%), so at full size the
+                             chain wrapped to three lines and stretched the whole
+                             row taller (Ryan, 2026-12-07). -->
+                        <div class="stat-value"><span style="font-size:0.85em;">${sr}% <span style="white-space:nowrap;">→&nbsp;${fr}%</span> <span style="white-space:nowrap;">→&nbsp;${shr}%</span></span></div>
+                        <div class="stat-label">Start / Finish / Share</div>
                     </div>
                 </div>`;
         }
