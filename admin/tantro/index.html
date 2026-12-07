@@ -1604,7 +1604,15 @@ ${bug.debug_log ? escapeHtml(bug.debug_log) : '<em>No debug log</em>'}
             // Browsers that started a game on ANY row here — so a later
             // ●○○○ load from one of them reads as a re-open, not a refusal.
             const startedSessions = new Set(rows.filter(r => r.started).map(r => r.session));
-            const flag = b => b ? '<span style="color:#00ff64;">●</span>' : '<span style="color:#444;">○</span>';
+            // Drawn as CSS circles, same as the Circuitousness page: in Inter
+            // the hollow ○ glyph is much bigger than ●, so the dots in one
+            // cell didn't match (Ryan, 2026-12-07). The glyph stays in the
+            // span at font-size 0, so copied text still reads ●/○.
+            // rem, not em: em would be zero inside a font-size-0 span.
+            const DOT = 'display:inline-block;width:0.4rem;height:0.4rem;border-radius:50%;margin:0 0.07rem;vertical-align:middle;font-size:0;box-sizing:border-box;';
+            const flag = b => b
+                ? `<span style="${DOT}background:#00ff64;">●</span>`
+                : `<span style="${DOT}border:1px solid #555;">○</span>`;
             // Tag appended to a ●○○○ cell when that row has an innocent
             // explanation. Three dark dots in a row otherwise read as
             // "showed up and refused to play", which for a reload by someone
@@ -1695,10 +1703,16 @@ ${bug.debug_log ? escapeHtml(bug.debug_log) : '<em>No debug log</em>'}
                 // campaign is the information, and the referrer is nearly
                 // always (direct) or a bare host anyway. (Circuitousness's
                 // table overflowed its panel before this cut, 2026-09-04.)
+                // The Referrer cell takes only the width the other columns
+                // leave (width:100% + max-width:0) and CSS-ellipsizes the
+                // rest, so the table can no longer outgrow its panel and
+                // scroll sideways, cropping the Time/Referrer side (Ryan,
+                // 2026-12-07). The campaign tag now LEADS the cell, so a clip
+                // eats the referrer, never the campaign. Full text in the title.
                 const refBudget = r.campaign ? 16 : 34;
                 const refShort = ref.length > refBudget ? ref.slice(0, refBudget) + '…' : ref;
                 const campTag = r.campaign
-                    ? ` <span style="color:#ffaa00;" title="paid campaign: ${escapeHtml(r.campaign)}">[${escapeHtml(r.campaign)}]</span>`
+                    ? `<span style="color:#ffaa00;" title="paid campaign: ${escapeHtml(r.campaign)}">[${escapeHtml(r.campaign)}]</span> `
                     : '';
                 const dupe = counts[r.session] > 1;
                 const sessStyle = dupe ? 'color:#ffaa00;font-weight:bold;' : '';
@@ -1706,7 +1720,7 @@ ${bug.debug_log ? escapeHtml(bug.debug_log) : '<em>No debug log</em>'}
                 html += `<tr style="border-bottom:1px solid rgba(255,255,255,0.1);">
                     <td style="padding:4px;"><button id="visitCaret${i}" onclick="toggleVisitDetail(${i})" title="Show this session's engagement detail" style="background:none;border:none;color:var(--primary);cursor:pointer;font-size:11px;padding:0 2px;">▸</button></td>
                     <td style="padding:4px;color:var(--text-dim);white-space:nowrap;">${escapeHtml(t)}</td>
-                    <td style="padding:4px;white-space:nowrap;max-width:60ch;overflow:hidden;text-overflow:ellipsis;" title="${escapeHtml(r.referrer || '')}">${escapeHtml(refShort)}${campTag}</td>
+                    <td style="padding:4px;white-space:nowrap;width:100%;max-width:0;overflow:hidden;text-overflow:ellipsis;" title="${escapeHtml((r.campaign ? '[' + r.campaign + '] ' : '') + (r.referrer || ''))}">${campTag}${escapeHtml(refShort)}</td>
                     <td style="padding:4px;${sessStyle}">${escapeHtml(r.session)}</td>
                     <td style="padding:4px;white-space:nowrap;">${playerTag(r)}</td>
                     <td style="padding:4px;color:var(--text-dim);white-space:nowrap;">${escapeHtml(r.device)}/${escapeHtml(r.os)}</td>

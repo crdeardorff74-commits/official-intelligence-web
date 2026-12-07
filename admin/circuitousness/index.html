@@ -1138,7 +1138,9 @@
             // match (Ryan, 2026-12-07). The glyph stays in the span at
             // font-size 0, so copied text and the tests still read ●/○.
             // rem, not em: em would be zero inside a font-size-0 span.
-            const DOT = 'display:inline-block;width:0.5rem;height:0.5rem;border-radius:50%;margin:0 0.07rem;vertical-align:middle;font-size:0;box-sizing:border-box;';
+            // 0.4rem, not 0.5: the bigger dots read heavier than TANTЯO's
+            // glyph dots did (Ryan, 2026-12-07).
+            const DOT = 'display:inline-block;width:0.4rem;height:0.4rem;border-radius:50%;margin:0 0.07rem;vertical-align:middle;font-size:0;box-sizing:border-box;';
             const flag = b => b
                 ? `<span style="${DOT}background:#00ff64;">●</span>`
                 : `<span style="${DOT}border:1px solid #555;">○</span>`;
@@ -1219,7 +1221,7 @@
             const campTag = r => {
                 if (!r.campaign) return '';
                 const c = r.campaign.length > CAMP_BUDGET ? r.campaign.slice(0, CAMP_BUDGET) + '…' : r.campaign;
-                return ` <span style="color:#ffaa00;" title="paid campaign: ${escapeHtml(r.campaign)}">[${escapeHtml(c)}]</span>`;
+                return `<span style="color:#ffaa00;" title="paid campaign: ${escapeHtml(r.campaign)}">[${escapeHtml(c)}]</span> `;
             };
             // The legend moved from a visible block under the heading into the
             // heading's own tooltip (user's call, 2026-08-28). It had been a
@@ -1284,6 +1286,12 @@
                 // caps cross-site referrers to the origin. Desktop rows are
                 // the ones that carry a real path, which is why this only
                 // showed up on one row in thirty.
+                // The Referrer cell takes only the width the other columns
+                // leave (width:100% + max-width:0) and CSS-ellipsizes the
+                // rest, so the table can no longer outgrow its panel and
+                // scroll sideways, cropping the Time/Referrer side (Ryan,
+                // 2026-12-07). The campaign tag now LEADS the cell, so a clip
+                // eats the referrer, never the campaign. Full text in the title.
                 const refBudget = r.campaign ? 16 : 34;
                 const refShort = ref.length > refBudget
                     ? ref.slice(0, refBudget) + '…' : ref;
@@ -1316,7 +1324,7 @@
                 html += `<tr style="border-bottom:1px solid rgba(255,255,255,0.1);">
                     <td style="padding:4px;"><button id="visitCaret${i}" onclick="toggleVisitDetail(${i})" title="Show this session's engagement detail" style="background:none;border:none;color:var(--primary);cursor:pointer;font-size:11px;padding:0 2px;">▸</button></td>
                     <td style="padding:4px;color:var(--text-dim);white-space:nowrap;">${escapeHtml(t)}</td>
-                    <td style="padding:4px;white-space:nowrap;max-width:60ch;overflow:hidden;text-overflow:ellipsis;" title="${escapeHtml(r.referrer || '')}">${escapeHtml(refShort)}${campTag(r)}</td>
+                    <td style="padding:4px;white-space:nowrap;width:100%;max-width:0;overflow:hidden;text-overflow:ellipsis;" title="${escapeHtml((r.campaign ? '[' + r.campaign + '] ' : '') + (r.referrer || ''))}">${campTag(r)}${escapeHtml(refShort)}</td>
                     <td style="padding:4px;${sessStyle}">${escapeHtml(r.session)}</td>
                     <td style="padding:4px;white-space:nowrap;">${playerTag(r)}</td>
                     <td style="padding:4px;color:var(--text-dim);white-space:nowrap;">${escapeHtml(r.device)}/${escapeHtml(r.os)}</td>
