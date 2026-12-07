@@ -1485,6 +1485,15 @@ ${bug.debug_log ? escapeHtml(bug.debug_log) : '<em>No debug log</em>'}
             lines.push(`Controls: ${srcs.length ? escapeHtml(srcs.join(' + ')) : '<span style="color:#ff5050;">no input source recorded</span>'} &nbsp;—&nbsp; ${acts}`
                 + perfNote);
             lines.push(`Menus opened: ${opened.length ? escapeHtml(opened.join(', ')) : 'nothing'}`);
+            // Which outbound links THIS session clicked (mirrors
+            // Circuitousness): the aggregate share/soundtrack panels can't
+            // attribute, this row can. Older back ends don't send the fields.
+            if (r.share_platform !== undefined) {
+                const links = [];
+                if (r.share_platform) links.push(`shared: <b>${escapeHtml(r.share_platform)}</b>`);
+                if (r.suno_clicks) links.push(`soundtrack links: <b>${escapeHtml(r.suno_clicks)}</b>`);
+                lines.push(`Links: ${links.length ? links.join(' &nbsp;·&nbsp; ') : 'none clicked'}`);
+            }
 
             return `<div style="padding:6px 10px 8px 22px;${dim}font-size:11px;line-height:1.7;">${lines.join('<br>')}</div>`;
         }
