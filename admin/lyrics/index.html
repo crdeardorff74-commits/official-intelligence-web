@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lyrics Admin - Official Intelligence</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/gallery.css">
+    <link rel="stylesheet" href="/css/gallery-admin.css">
+    <script src="/js/starfield.js" defer></script>
+    <!--
+        Timed lyrics for Digeratist (Ryan, 2026-12-07). Pick a song, play it,
+        and press Space as each line starts; or import the timings
+        oi-music/align-lyrics.py worked out, then fix the lines that drifted.
+        Saves to /api/admin/songs/<id>/lyrics (official-intelligence-api
+        lyrics.py has the stored shape). The words come from Ryan's text
+        files (digeratist/Music/Lyrics), never the MP3 tags: those carry
+        Suno's phonetic spellings.
+    -->
+    <style>
+        main { max-width: 100% !important; padding: 1vw 2vw !important; box-sizing: border-box; }
+        .ly-cols { display: grid; grid-template-columns: minmax(16rem, 1fr) 2.4fr; gap: 1.5vw; align-items: start; }
+        @media (max-width: 60rem) { .ly-cols { grid-template-columns: 1fr; } }
+        .panel { background: var(--g-card); border: 1px solid var(--g-line); border-radius: 0.75rem; padding: 1rem; }
+        .panel h2 { font-size: 1rem; margin-bottom: 0.75rem; color: var(--g-text); }
+
+        .ly-search { width: 100%; padding: 0.5rem 0.7rem; border-radius: 0.5rem; border: 1px solid var(--g-line-hi); background: var(--g-bg); color: var(--g-text); font: inherit; }
+        .ly-filter { display: flex; gap: 0.35rem; flex-wrap: wrap; margin: 0.6rem 0; }
+        .ly-filter button.on { color: var(--g-text); border-color: var(--g-cyan); background: rgba(61, 224, 255, 0.1); }
+        .ly-songs { list-style: none; max-height: 70vh; overflow-y: auto; padding: 0; margin: 0; }
+        .ly-songs li { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.4rem 0.55rem; border-radius: 0.4rem; cursor: pointer; color: var(--g-soft); }
+        .ly-songs li:hover { background: rgba(255, 255, 255, 0.05); }
+        .ly-songs li.sel { background: rgba(61, 224, 255, 0.12); color: var(--g-text); }
+        .ly-songs li.instr { opacity: 0.45; }
+        .ly-state { font-size: 0.8rem; color: var(--g-dim); white-space: nowrap; }
+        .ly-state.done { color: var(--g-green); }
+        .ly-state.part { color: var(--g-pink); }
+
+        .ly-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+        .ly-title { font-size: 1.2rem; font-weight: 700; color: var(--g-text); }
+        .ly-src { font-size: 0.8rem; color: var(--g-dim); }
+        .ly-player { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin: 0.8rem 0; }
+        .ly-player audio { flex: 1; min-width: 16rem; }
+        .ly-player label { font-size: 0.85rem; color: var(--g-muted); display: flex; align-items: center; gap: 0.3rem; }
+        .ly-player input[type=number] { width: 4.5rem; }
+        .ly-player input, .ly-player select { padding: 0.25rem 0.4rem; border-radius: 0.4rem; border: 1px solid var(--g-line-hi); background: var(--g-bg); color: var(--g-text); font: inherit; }
+        .ly-keys { font-size: 0.8rem; color: var(--g-dim); margin-bottom: 0.6rem; line-height: 1.6; }
+        .ly-keys kbd { border: 1px solid var(--g-line-hi); border-radius: 0.3rem; padding: 0 0.3rem; color: var(--g-soft); font-family: inherit; }
+
+        .ly-lines { list-style: none; padding: 0; margin: 0; max-height: 58vh; overflow-y: auto; border-top: 1px solid var(--g-line); }
+        .ly-lines li { display: grid; grid-template-columns: 5.5rem 1fr; gap: 0.75rem; padding: 0.3rem 0.5rem; border-radius: 0.35rem; cursor: pointer; }
+        .ly-lines li.gap { height: 0.7rem; padding: 0; cursor: default; }
+        .ly-lines li .t { font-variant-numeric: tabular-nums; color: var(--g-dim); text-align: right; }
+        .ly-lines li .t.set { color: var(--g-muted); }
+        .ly-lines li .x { color: var(--g-soft); }
+        .ly-lines li.cursor { outline: 1px solid var(--g-cyan); }
+        .ly-lines li.cursor .t { color: var(--g-cyan); }
+        .ly-lines li.now { background: rgba(255, 79, 163, 0.16); }
+        .ly-lines li.now .x { color: var(--g-text); }
+        .ly-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.8rem; align-items: center; }
+        .ly-dirty { color: var(--g-pink); font-size: 0.85rem; }
+        .ly-empty { color: var(--g-dim); padding: 2rem 0; text-align: center; }
+        textarea.ly-text { width: 100%; min-height: 40vh; padding: 0.6rem; border-radius: 0.5rem; border: 1px solid var(--g-line-hi); background: var(--g-bg); color: var(--g-text); font: inherit; line-height: 1.5; }
+        .ly-import-out { font-size: 0.85rem; color: var(--g-muted); margin-top: 0.5rem; white-space: pre-wrap; }
+        [hidden] { display: none !important; }
+    </style>
+</head>
+<body>
+    <main>
+        <div class="admin-header">
+            <h1>> LYRICS</h1>
+            <div>
+                <a href="/admin/songs/" class="btn btn-primary">🎵 SONGS</a>
+                <a href="/admin" class="btn btn-primary">← BACK TO ADMIN</a>
+            </div>
+        </div>
+        <div id="message"></div>
+        <div id="notAdmin" style="display: none;">
+            <h2 class="section-header">ACCESS DENIED</h2>
+            <p style="margin-top: 20px;">Admin privileges required.</p>
+        </div>
+
+        <div id="adminContent" class="ly-cols" style="display: none;">
+            <div class="panel">
+                <h2>Songs <span id="songCount" class="ly-src"></span></h2>
+                <input id="search" class="ly-search" type="search" placeholder="Search songs">
+                <div class="ly-filter" id="filter">
+                    <button class="btn btn-small on" data-f="all">All</button>
+                    <button class="btn btn-small" data-f="todo">Not timed</button>
+                    <button class="btn btn-small" data-f="part">Partly timed</button>
+                    <button class="btn btn-small" data-f="done">Timed</button>
+                </div>
+                <ul id="songList" class="ly-songs"></ul>
+                <div class="ly-actions">
+                    <label class="btn btn-small" style="cursor: pointer;">IMPORT TIMINGS FILE
+                        <input id="importFile" type="file" accept=".json,application/json" hidden>
+                    </label>
+                    <label class="ly-src"><input id="importOverwrite" type="checkbox"> overwrite songs saved here</label>
+                </div>
+                <div id="importOut" class="ly-import-out"></div>
+            </div>
+
+            <div class="panel" id="editorPanel">
+                <div id="noSong" class="ly-empty">Pick a song on the left.</div>
+                <div id="editor" hidden>
+                    <div class="ly-head">
+                        <div>
+                            <div class="ly-title" id="edTitle"></div>
+                            <div class="ly-src" id="edSource"></div>
+                        </div>
+                        <div class="ly-actions" style="margin: 0;">
+                            <span id="dirty" class="ly-dirty" hidden>Unsaved changes</span>
+                            <button class="btn btn-small" id="btnText">EDIT TEXT</button>
+                            <button class="btn btn-primary btn-small" id="btnSave">SAVE</button>
+                        </div>
+                    </div>
+
+                    <div class="ly-player">
+                        <audio id="audio" controls preload="metadata"></audio>
+                        <label>Speed
+                            <select id="speed"><option value="1">1×</option><option value="0.85">0.85×</option><option value="0.7">0.7×</option></select>
+                        </label>
+                        <label title="Taken off each stamp: the time between hearing a line start and pressing the key">Reaction
+                            <input id="reaction" type="number" step="0.05" min="0" max="1"> s
+                        </label>
+                    </div>
+                    <div class="ly-keys">
+                        <kbd>Space</kbd> stamp the outlined line &amp; move on ·
+                        <kbd>K</kbd> play / pause ·
+                        <kbd>↑</kbd><kbd>↓</kbd> move the outline ·
+                        <kbd>Enter</kbd> play from the outlined line ·
+                        <kbd>[</kbd><kbd>]</kbd> nudge it 0.1 s (<kbd>Shift</kbd> 0.5 s) ·
+                        <kbd>Del</kbd> clear its time ·
+                        click a line to outline it, double-click to play from it
+                    </div>
+
+                    <ul id="lines" class="ly-lines"></ul>
+
+                    <div id="textBox" hidden>
+                        <p class="ly-src" style="margin: 0.6rem 0;">One line per sung line. <code>[Verse]</code> markers and blank lines become gaps. Paste from the song's text file, or load it. Times stay on lines whose words didn't change.</p>
+                        <textarea id="text" class="ly-text"></textarea>
+                        <div class="ly-actions">
+                            <label class="btn btn-small" style="cursor: pointer;">LOAD .TXT
+                                <input id="textFile" type="file" accept=".txt,text/plain" hidden>
+                            </label>
+                            <button class="btn btn-primary btn-small" id="btnTextApply">USE THIS TEXT</button>
+                            <button class="btn btn-small" id="btnTextCancel">CANCEL</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const API_URL = 'https://official-intelligence-api.onrender.com';
+        const MUSIC_HOST = 'https://music.official-intelligence.art/Music/';
+        const token = localStorage.getItem('oi_token');
+        const $ = (id) => document.getElementById(id);
+        const auth = { 'Authorization': `Bearer ${token}` };
+
+        let songs = [];            // /api/admin/songs
+        let song = null;           // the one being edited
+        let lines = [];            // [{x, t?}], x '' = gap
+        let source = null;         // 'auto' | 'manual' | null
+        let cursor = -1;           // index into lines (a sung line)
+        let dirty = false;
+        let filter = 'all';
+
+        // ── Boot ────────────────────────────────────────────────────
+        async function boot() {
+            if (!token) { $('notAdmin').style.display = 'block'; return; }
+            try {
+                const me = await (await fetch(`${API_URL}/auth/me`, { headers: auth })).json();
+                if (!me.user?.is_admin) throw new Error();
+            } catch (e) { $('notAdmin').style.display = 'block'; return; }
+            $('adminContent').style.display = '';
+            $('reaction').value = localStorage.getItem('oi_lyrics_reaction') || '0.2';
+            wire();
+            await loadSongs();
+        }
+
+        async function loadSongs() {
+            const data = await (await fetch(`${API_URL}/api/admin/songs`, { headers: auth })).json();
+            songs = data.songs || [];
+            renderSongs();
+        }
+
+        function stateOf(s) {
+            if (!s.lyrics_lines) return 'none';
+            if (s.lyrics_timed >= s.lyrics_lines) return 'done';
+            return s.lyrics_timed ? 'part' : 'text';
+        }
+
+        function renderSongs() {
+            const term = $('search').value.trim().toLowerCase();
+            const shown = songs.filter((s) => {
+                if (term && !s.label.toLowerCase().includes(term)) return false;
+                const st = stateOf(s);
+                if (filter === 'todo') return !s.instrumental && (st === 'none' || st === 'text');
+                if (filter === 'part') return st === 'part';
+                if (filter === 'done') return st === 'done';
+                return true;
+            });
+            $('songCount').textContent = `(${shown.length})`;
+            $('songList').innerHTML = shown.map((s) => {
+                const st = stateOf(s);
+                const label = st === 'done' ? `✓ ${s.lyrics_lines} lines`
+                    : st === 'part' ? `${s.lyrics_timed}/${s.lyrics_lines} timed`
+                    : st === 'text' ? 'not timed'
+                    : s.instrumental ? 'instrumental' : 'no lyrics';
+                return `<li data-id="${s.id}" class="${song && song.id === s.id ? 'sel' : ''}${s.instrumental && st === 'none' ? ' instr' : ''}">
+                    <span>${esc(s.label)}</span><span class="ly-state ${st === 'done' ? 'done' : st === 'part' ? 'part' : ''}">${label}</span></li>`;
+            }).join('') || '<li class="ly-empty">No songs</li>';
+        }
+
+        // ── Editing one song ───────────────────────────────────────
+        async function openSong(id) {
+            if (dirty && !confirm('Leave this song without saving?')) return;
+            const s = songs.find((x) => x.id === id);
+            if (!s) return;
+            const data = await (await fetch(`${API_URL}/api/admin/songs/${id}/lyrics`, { headers: auth })).json();
+            song = s;
+            lines = (data.lyrics?.lines || []).map((l) => ({ ...l }));
+            source = data.lyrics?.source || null;
+            setDirty(false);
+            cursor = firstUntimed();
+            $('noSong').hidden = true;
+            $('editor').hidden = false;
+            $('textBox').hidden = true;
+            $('edTitle').textContent = s.label;
+            const audio = $('audio');
+            audio.src = MUSIC_HOST + encodeURIComponent(s.filename);
+            audio.playbackRate = Number($('speed').value);
+            renderSongs();
+            renderLines();
+            if (!lines.length) showText();
+        }
+
+        function firstUntimed() {
+            const i = lines.findIndex((l) => l.x && l.t == null);
+            return i >= 0 ? i : lines.findIndex((l) => l.x);
+        }
+
+        function setDirty(v) {
+            dirty = v;
+            $('dirty').hidden = !v;
+            $('edSource').textContent = !lines.length ? 'No lyrics yet'
+                : `${lines.filter((l) => l.x && l.t != null).length} of ${lines.filter((l) => l.x).length} lines timed`
+                  + (source === 'auto' ? ' · timings from the alignment script' : source === 'manual' ? ' · saved here' : '');
+        }
+
+        const fmt = (t) => t == null ? '—' : `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+
+        function renderLines() {
+            $('lines').innerHTML = lines.map((l, i) => l.x
+                ? `<li data-i="${i}" class="${i === cursor ? 'cursor' : ''}"><span class="t${l.t != null ? ' set' : ''}">${fmt(l.t)}</span><span class="x">${esc(l.x)}</span></li>`
+                : `<li class="gap"></li>`).join('');
+            markNow();
+        }
+
+        // Pink: the line being sung now, by the times so far.
+        let nowIdx = -1;
+        function markNow() {
+            const t = $('audio').currentTime;
+            let idx = -1;
+            for (let i = 0; i < lines.length; i++) if (lines[i].x && lines[i].t != null && lines[i].t <= t) idx = i;
+            if (idx === nowIdx && $('lines').querySelector('.now')) return;
+            nowIdx = idx;
+            $('lines').querySelectorAll('.now').forEach((e) => e.classList.remove('now'));
+            const li = $('lines').querySelector(`li[data-i="${idx}"]`);
+            if (li) li.classList.add('now');
+        }
+
+        function moveCursor(dir) {
+            let i = cursor;
+            do { i += dir; } while (i >= 0 && i < lines.length && !lines[i].x);
+            if (i >= 0 && i < lines.length) { cursor = i; renderLines(); keepVisible(); }
+        }
+        function keepVisible() {
+            const li = $('lines').querySelector('li.cursor');
+            if (li) li.scrollIntoView({ block: 'nearest' });
+        }
+
+        function stamp() {
+            if (cursor < 0 || !lines[cursor]) return;
+            const a = $('audio');
+            // The reaction delay is in real seconds; at a slower speed it covers less of the song.
+            const lag = (Number($('reaction').value) || 0) * a.playbackRate;
+            lines[cursor].t = Math.max(0, Math.round((a.currentTime - lag) * 100) / 100);
+            setDirty(true);
+            moveCursor(1);
+            renderLines();
+        }
+
+        function nudge(by) {
+            const l = lines[cursor];
+            if (!l || l.t == null) return;
+            l.t = Math.max(0, Math.round((l.t + by) * 100) / 100);
+            setDirty(true);
+            renderLines();
+        }
+
+        function playFrom(i) {
+            const l = lines[i];
+            if (!l) return;
+            const a = $('audio');
+            // Two seconds of run-up so the line can be heard arriving.
+            if (l.t != null) a.currentTime = Math.max(0, l.t - 2);
+            a.play();
+        }
+
+        async function save() {
+            const res = await fetch(`${API_URL}/api/admin/songs/${song.id}/lyrics`, {
+                method: 'PUT', headers: { ...auth, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lines, source: 'manual' })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) { msg(data.error || 'Save failed', 'error'); return; }
+            lines = (data.lyrics?.lines || []).map((l) => ({ ...l }));
+            source = data.lyrics?.source || null;
+            song.lyrics_lines = lines.filter((l) => l.x).length;
+            song.lyrics_timed = lines.filter((l) => l.x && l.t != null).length;
+            setDirty(false);
+            renderLines();
+            renderSongs();
+            msg('Lyrics saved', 'success');
+        }
+
+        // ── Text ───────────────────────────────────────────────────
+        // Same rules as align-lyrics.py: [Section] markers and blank lines
+        // are gaps, everything else is a sung line.
+        function parseText(text) {
+            const out = [];
+            for (const raw of text.replace(/\r/g, '').split('\n')) {
+                const x = raw.trim();
+                if (!x || /^\[.*\]$/.test(x)) { if (out.length && out[out.length - 1].x) out.push({ x: '' }); continue; }
+                out.push({ x });
+            }
+            while (out.length && !out[out.length - 1].x) out.pop();
+            return out;
+        }
+        function textOf(ls) {
+            return ls.map((l) => l.x).join('\n');
+        }
+        function showText() {
+            $('text').value = textOf(lines);
+            $('textBox').hidden = false;
+            $('text').focus();
+        }
+        function applyText() {
+            const next = parseText($('text').value);
+            // Keep each time whose sung line (by position among sung lines) still has the same words.
+            const oldSung = lines.filter((l) => l.x);
+            let k = 0;
+            for (const l of next) {
+                if (!l.x) continue;
+                const o = oldSung[k++];
+                if (o && o.x === l.x && o.t != null) l.t = o.t;
+            }
+            lines = next;
+            cursor = firstUntimed();
+            $('textBox').hidden = true;
+            setDirty(true);
+            renderLines();
+        }
+
+        // ── Bulk import (align-lyrics.py's lyrics-timings.json) ─────
+        async function importFile(file) {
+            let body;
+            try { body = JSON.parse(await file.text()); } catch (e) { msg('That file isn\'t JSON', 'error'); return; }
+            if (!body.songs) { msg('No "songs" in that file', 'error'); return; }
+            const n = Object.keys(body.songs).length;
+            const over = $('importOverwrite').checked;
+            if (!confirm(`Import timings for ${n} songs?` + (over ? '\nSongs saved on this page WILL be overwritten.' : '\nSongs saved on this page are kept.'))) return;
+            $('importOut').textContent = 'Importing…';
+            const res = await fetch(`${API_URL}/api/admin/lyrics/import`, {
+                method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ songs: body.songs, overwrite_manual: over })
+            });
+            const r = await res.json().catch(() => ({}));
+            if (!res.ok) { $('importOut').textContent = r.error || 'Import failed'; return; }
+            const bad = Object.entries(r.invalid || {});
+            $('importOut').textContent = `Saved ${r.saved.length}.`
+                + (r.kept_manual.length ? `\nKept (saved here): ${r.kept_manual.join(', ')}` : '')
+                + (r.unknown.length ? `\nNo such song: ${r.unknown.join(', ')}` : '')
+                + (bad.length ? `\nRejected: ${bad.map(([k, e]) => `${k} (${e})`).join(', ')}` : '');
+            await loadSongs();
+            if (song && !dirty) openSong(song.id);
+        }
+
+        // ── Wiring ─────────────────────────────────────────────────
+        function wire() {
+            $('search').addEventListener('input', renderSongs);
+            $('filter').addEventListener('click', (e) => {
+                const b = e.target.closest('button[data-f]');
+                if (!b) return;
+                filter = b.dataset.f;
+                $('filter').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+                renderSongs();
+            });
+            $('songList').addEventListener('click', (e) => {
+                const li = e.target.closest('li[data-id]');
+                if (li) openSong(Number(li.dataset.id));
+            });
+            $('lines').addEventListener('click', (e) => {
+                const li = e.target.closest('li[data-i]');
+                if (li) { cursor = Number(li.dataset.i); renderLines(); }
+            });
+            $('lines').addEventListener('dblclick', (e) => {
+                const li = e.target.closest('li[data-i]');
+                if (li) playFrom(Number(li.dataset.i));
+            });
+            $('audio').addEventListener('timeupdate', markNow);
+            $('audio').addEventListener('seeked', markNow);
+            $('speed').addEventListener('change', () => { $('audio').playbackRate = Number($('speed').value); });
+            $('reaction').addEventListener('change', () => localStorage.setItem('oi_lyrics_reaction', $('reaction').value));
+            $('btnSave').addEventListener('click', save);
+            $('btnText').addEventListener('click', showText);
+            $('btnTextApply').addEventListener('click', applyText);
+            $('btnTextCancel').addEventListener('click', () => { $('textBox').hidden = true; });
+            $('textFile').addEventListener('change', async (e) => {
+                const f = e.target.files[0];
+                if (f) $('text').value = await f.text();
+                e.target.value = '';
+            });
+            $('importFile').addEventListener('change', (e) => {
+                const f = e.target.files[0];
+                e.target.value = '';
+                if (f) importFile(f);
+            });
+            document.addEventListener('keydown', (e) => {
+                if (!song || $('editor').hidden) return;
+                if (e.target.closest('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
+                const a = $('audio');
+                switch (e.key) {
+                    case ' ': stamp(); break;
+                    case 'k': case 'K': if (a.paused) a.play(); else a.pause(); break;
+                    case 'ArrowDown': moveCursor(1); break;
+                    case 'ArrowUp': moveCursor(-1); break;
+                    case 'Enter': playFrom(cursor); break;
+                    case '[': case '{': nudge(e.shiftKey ? -0.5 : -0.1); break;
+                    case ']': case '}': nudge(e.shiftKey ? 0.5 : 0.1); break;
+                    case 'Delete': case 'Backspace':
+                        if (lines[cursor]) { delete lines[cursor].t; setDirty(true); renderLines(); }
+                        break;
+                    default: return;
+                }
+                e.preventDefault();
+            });
+            window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+        }
+
+        function msg(text, type) {
+            const el = $('message');
+            el.innerHTML = `<div class="message ${type}">${esc(text)}</div>`;
+            setTimeout(() => el.innerHTML = '', 3000);
+        }
+        function esc(t) { const d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; }
+
+        boot();
+    </script>
+</body>
+</html>
