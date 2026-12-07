@@ -1192,9 +1192,13 @@
             // here.
             const msfCell = r => {
                 const tag = bounceTag(r);
-                const dots = flag(r.agreed) + flag(r.started) + flag(r.finished);
+                // Fourth dot = Shared (2026-12-07, mirrors TANTЯO's M/S/F/Sh).
+                // Sharing is not a funnel stage below finishing, so a share
+                // can light on an otherwise ○○○ row — the guard below keeps
+                // the dots then, rather than letting a tag hide a lit one.
+                const dots = flag(r.agreed) + flag(r.started) + flag(r.finished) + flag(r.shared);
                 if (!tag) return dots;
-                if (!r.agreed && !r.started && !r.finished) return tag;
+                if (!r.agreed && !r.started && !r.finished && !r.shared) return tag;
                 return dots + ' ' + tag;
             };
             // A paid arrival and a bookmark both show referrer '(direct)' — the
@@ -1214,7 +1218,7 @@
             // a dotted underline — a tooltip nobody knows to hover for would
             // be worse than the block it replaced.
             const LEGEND =
-                  'The first dot in M/S/F = the INTRO SPLASH was dismissed, not gameplay.\n\n'
+                  'The first dot in M/S/F/Sh = the INTRO SPLASH was dismissed, not gameplay.\n\n'
                 + 'A row whose dots are REPLACED by a tag had ○○○ for a known innocent reason:\n\n'
                 + '  beacons?   the row recorded real play — the dots lost their writes\n'
                 + '  handoff    an itch redirect sent this load to the real origin — the intro never showed\n'
@@ -1247,7 +1251,7 @@
                  +  '<th style="text-align:left;padding:4px;">Device</th>'
                  +  '<th style="text-align:left;padding:4px;">Lang</th>'
                  +  '<th style="text-align:left;padding:4px;" title="where the load ran: site = own origin; cg = CrazyGames embed; itch = itch embed; embed = framed on an unknown host; ↻itch = itch mobile redirect handoff: platform-redirect sent this load to the real origin, either by navigating away on its own (top-level on the itch CDN) or via the play-the-full-version overlay (the itch in-page iframe) — either way the intro never showed. Embed platform is inferred from the referrer.">Src</th>'
-                 +  '<th style="text-align:center;padding:4px;" title="reached Menu / Started / Finished. The first dot is the INTRO SPLASH being dismissed, not gameplay — so a bare ○○○ only means nobody tapped past the title screen on this load. A tagged row has a known innocent reason, and the tag REPLACES its dots (they are always ○○○ on those rows, so showing them only cost width): beacons? = the row recorded real play and the dots lost their writes; handoff = an itch redirect sent this load to the real origin, so the intro never showed; ↻reload = referred by the game host itself, i.e. a reload or tab re-entry; ↩seen = this browser dismissed the intro on another row here. Untagged ○○○ is the only kind that reads as a real intro rejection. Dots shown ALONGSIDE a tag would mean a row broke the funnel-monotonic rule — worth a look.">M/S/F</th>'
+                 +  '<th style="text-align:center;padding:4px;" title="reached Menu / Started / Finished / Shared. The first dot is the INTRO SPLASH being dismissed, not gameplay — so a bare ○○○ only means nobody tapped past the title screen on this load. A tagged row has a known innocent reason, and the tag REPLACES its dots (they are always ○○○ on those rows, so showing them only cost width): beacons? = the row recorded real play and the dots lost their writes; handoff = an itch redirect sent this load to the real origin, so the intro never showed; ↻reload = referred by the game host itself, i.e. a reload or tab re-entry; ↩seen = this browser dismissed the intro on another row here. Untagged ○○○ is the only kind that reads as a real intro rejection. Dots shown ALONGSIDE a tag would mean a row broke the funnel-monotonic rule — worth a look. The Shared dot is the exception: sharing is not a funnel stage, so it may light on a row whose other dots are dark.">M/S/F/Sh</th>'
                  +  '<th style="text-align:left;padding:4px;" title="Browser and major version, compacted from the raw user-agent — hover a cell for the full string. A UA matching the back end&apos;s bot filter is shown RAW and in amber instead: bots are rejected at POST /api/visit and should never have created a row at all, so seeing one here means the filter missed it.">User-Agent</th>'
                  +  '<th style="padding:4px;" title="Wipe this browser: deletes ALL its visits (incl. their share-platform + credits-link clicks), puzzle results, page loads and first-run funnel row (test-traffic cleanup)"></th>'
                  +  '</tr>';
