@@ -1211,9 +1211,16 @@
             };
             // A paid arrival and a bookmark both show referrer '(direct)' — the
             // campaign tag is the only thing that tells them apart in this list.
-            const campTag = r => r.campaign
-                ? ` <span style="color:#ffaa00;" title="paid campaign: ${escapeHtml(r.campaign)}">[${escapeHtml(r.campaign)}]</span>`
-                : '';
+            // Capped like the referrer budget below: the full "source /
+            // campaign / ad" ran ~40 chars on every paid row and pushed the
+            // M/S/F/Sh dots out of the panel (Ryan, 2026-12-07). The whole
+            // tag stays in the hover title.
+            const CAMP_BUDGET = 18;
+            const campTag = r => {
+                if (!r.campaign) return '';
+                const c = r.campaign.length > CAMP_BUDGET ? r.campaign.slice(0, CAMP_BUDGET) + '…' : r.campaign;
+                return ` <span style="color:#ffaa00;" title="paid campaign: ${escapeHtml(r.campaign)}">[${escapeHtml(c)}]</span>`;
+            };
             // The legend moved from a visible block under the heading into the
             // heading's own tooltip (user's call, 2026-08-28). It had been a
             // paragraph of small print above every load of this panel, and the
@@ -1259,7 +1266,7 @@
                  +  '<th style="text-align:left;padding:4px;">Device</th>'
                  +  '<th style="text-align:left;padding:4px;">Lang</th>'
                  +  '<th style="text-align:left;padding:4px;" title="where the load ran: site = own origin; cg = CrazyGames embed; itch = itch embed; embed = framed on an unknown host; ↻itch = itch mobile redirect handoff: platform-redirect sent this load to the real origin, either by navigating away on its own (top-level on the itch CDN) or via the play-the-full-version overlay (the itch in-page iframe) — either way the intro never showed. Embed platform is inferred from the referrer.">Src</th>'
-                 +  '<th style="text-align:center;padding:4px;" title="reached Menu / Started / Finished / Shared. The first dot is the INTRO SPLASH being dismissed, not gameplay — so a bare ○○○ only means nobody tapped past the title screen on this load. A tagged row has a known innocent reason, and the tag REPLACES its dots (they are always ○○○ on those rows, so showing them only cost width): beacons? = the row recorded real play and the dots lost their writes; handoff = an itch redirect sent this load to the real origin, so the intro never showed; ↻reload = referred by the game host itself, i.e. a reload or tab re-entry; ↩seen = this browser dismissed the intro on another row here. Untagged ○○○ is the only kind that reads as a real intro rejection. Dots shown ALONGSIDE a tag would mean a row broke the funnel-monotonic rule — worth a look. The Shared dot is the exception: sharing is not a funnel stage, so it may light on a row whose other dots are dark.">M/S/<wbr>F/Sh</th>'
+                 +  '<th style="text-align:center;padding:4px;white-space:nowrap;" title="reached Menu / Started / Finished / Shared. The first dot is the INTRO SPLASH being dismissed, not gameplay — so a bare ○○○ only means nobody tapped past the title screen on this load. A tagged row has a known innocent reason, and the tag REPLACES its dots (they are always ○○○ on those rows, so showing them only cost width): beacons? = the row recorded real play and the dots lost their writes; handoff = an itch redirect sent this load to the real origin, so the intro never showed; ↻reload = referred by the game host itself, i.e. a reload or tab re-entry; ↩seen = this browser dismissed the intro on another row here. Untagged ○○○ is the only kind that reads as a real intro rejection. Dots shown ALONGSIDE a tag would mean a row broke the funnel-monotonic rule — worth a look. The Shared dot is the exception: sharing is not a funnel stage, so it may light on a row whose other dots are dark.">M/S/F/Sh</th>'
                  +  '<th style="text-align:left;padding:4px;" title="Browser and major version, compacted from the raw user-agent — hover a cell for the full string. A UA matching the back end&apos;s bot filter is shown RAW and in amber instead: bots are rejected at POST /api/visit and should never have created a row at all, so seeing one here means the filter missed it.">User-Agent</th>'
                  +  '<th style="padding:4px;" title="Wipe this browser: deletes ALL its visits (incl. their share-platform + credits-link clicks), puzzle results, page loads and first-run funnel row (test-traffic cleanup)"></th>'
                  +  '</tr>';
