@@ -146,6 +146,7 @@
                 <div class="form-group">
                     <label>FILENAME (relative to CDN base)</label>
                     <input type="text" id="songFilename" placeholder="You.Say.Tornado.mp3">
+                    <span class="song-meta" id="autoHint"></span>
                 </div>
 
                 <div class="form-group">
@@ -452,6 +453,10 @@
             document.getElementById('songId').value = song?.id || '';
             document.getElementById('songLabel').value = song?.label || '';
             document.getElementById('songKey').value = song?.key || '';
+            // A new song starts with every field auto-filled again (see autoFill).
+            ['songKey', 'songFilename', 'songCover', 'songCreated', 'songSuno']
+                .forEach(f => delete document.getElementById(f).dataset.manual);
+            document.getElementById('autoHint').textContent = song ? '' : 'Type the song name: the rest fills itself in.';
             document.getElementById('songFilename').value = song?.filename || '';
             document.getElementById('songExplicit').checked = !!song?.explicit;
             document.getElementById('songInstrumental').checked = !!song?.instrumental;
@@ -469,7 +474,7 @@
             document.getElementById('coverFile').value = '';
             document.getElementById('coverHint').textContent = song
                 ? 'Uploads go to Cloudinary, cropped square to 600×600.'
-                : 'Save the song first, then upload its cover.';
+                : 'Filled in from the name (the cover add-songs.py put on the image host). To use a different one, save first, then upload.';
             previewCover(song?.cover_url || '');
             document.querySelectorAll('#playlistGrid input[type="checkbox"]').forEach(cb => {
                 cb.checked = (song?.playlist_ids || []).includes(Number(cb.dataset.playlist));
@@ -661,6 +666,7 @@
         function previewCover(url) {
             const img = document.getElementById('coverPreview');
             img.style.visibility = url ? 'visible' : 'hidden';
+            img.onerror = url ? () => { img.style.visibility = 'hidden'; } : null;
             if (url) img.src = url; else img.removeAttribute('src');
         }
 
@@ -868,19 +874,120 @@
         }
 
         // ------------------------------------------------------------
-        // Auto-derive key from label
+        // New song: everything from the name (Ryan, 2026-12-07: "all I need
+        // to specify is the song name"). oi-music/add-songs.py has already put
+        // the MP3 on the music host and the cover on the image host under the
+        // names it derives from the title, so this derives the same ones:
+        //   key      = songs.py _slugify_key (and add-songs.py song_key)
+        //   filename = add-songs.py dotted(): spaces -> periods, + .mp3
+        //   cover    = the image host's covers/<key>.jpg
+        // and then reads the Suno id and created date from the MP3's own tags
+        // on the music host (its first 256 KB, as add-songs.py does). A field
+        // you type in yourself is left alone from then on. Editing an existing
+        // song fills nothing.
         // ------------------------------------------------------------
-        document.addEventListener('DOMContentLoaded', () => {
-            const labelEl = document.getElementById('songLabel');
-            const keyEl = document.getElementById('songKey');
-            labelEl.addEventListener('input', () => {
-                if (!document.getElementById('songId').value && !keyEl.dataset.manual) {
-                    keyEl.value = labelEl.value.toLowerCase()
-                        .replace(/[^a-z0-9]+/g, '_')
-                        .replace(/^_|_$/g, '');
+        const MUSIC_HOST = 'https://music.official-intelligence.art/Music/';
+        const COVER_HOST = 'https://images.official-intelligence.art/covers/';
+
+        function keyFromLabel(label) {
+            return label.toLowerCase().trim()
+                .replace(/[^\p{L}\p{N}_\s-]/gu, '')
+                .replace(/[-\s]+/g, '_')
+                .slice(0, 100);
+        }
+        function filenameFromLabel(label) {
+            const t = label.trim().replace(/\s+/g, '.');
+            return t ? t + '.mp3' : '';
+        }
+
+        // Only fields nobody has typed in.
+        function autoSet(id, value) {
+            const el = document.getElementById(id);
+            if (el.dataset.manual) return false;
+            el.value = value;
+            return true;
+        }
+
+        let tagTimer = null, tagSeq = 0;
+        function autoFill() {
+            if (document.getElementById('songId').value) return;   // editing: leave it
+            const label = document.getElementById('songLabel').value;
+            autoSet('songKey', keyFromLabel(label));
+            autoSet('songFilename', filenameFromLabel(label));
+            const key = document.getElementById('songKey').value.trim();
+            if (autoSet('songCover', key ? COVER_HOST + key + '.jpg' : '')) {
+                previewCover(document.getElementById('songCover').value);
+            }
+            clearTimeout(tagTimer);
+            tagTimer = setTimeout(readTags, 600);   // once typing pauses
+        }
+
+        // Suno id + created date from the MP3's tags on the music host.
+        async function readTags() {
+            const hint = document.getElementById('autoHint');
+            const filename = document.getElementById('songFilename').value.trim();
+            if (!filename) { hint.textContent = 'Type the song name: the rest fills itself in.'; return; }
+            const seq = ++tagSeq;
+            hint.textContent = `Looking for ${filename} on the music host…`;
+            try {
+                // No Range header (it could need a CORS preflight the host
+                // doesn't answer): stream the file and stop after 256 KB.
+                const ctrl = new AbortController();
+                const res = await fetch(MUSIC_HOST + encodeURIComponent(filename), { cache: 'no-store', signal: ctrl.signal });
+                if (seq !== tagSeq) return;   // the name changed meanwhile
+                if (!res.ok) {
+                    hint.textContent = `${filename} isn't on the music host (yet): check the name, or deploy oi-music.`;
+                    return;
                 }
+                const chunks = [];
+                let got = 0;
+                const reader = res.body.getReader();
+                while (got < 262144) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    chunks.push(value);
+                    got += value.length;
+                }
+                ctrl.abort();
+                const bytes = new Uint8Array(got);
+                chunks.reduce((at, c) => (bytes.set(c, at), at + c.length), 0);
+                const head = new TextDecoder('latin1').decode(bytes);
+                if (seq !== tagSeq) return;
+                const found = [];
+                const sid = head.match(/suno\.com\/song\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/);
+                if (sid && autoSet('songSuno', 'https://suno.com/song/' + sid[1])) found.push('Suno link');
+                const made = head.match(/created=(\d{4}-\d\d-\d\dT[\d:.]+(?:[+-]\d\d:\d\d|Z)?)/);
+                const d = made && new Date(made[1]);
+                if (d && !isNaN(d)) {
+                    // Local date, like add-songs.py prints it.
+                    const local = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                    if (autoSet('songCreated', local)) found.push('created date');
+                }
+                hint.textContent = `✓ ${filename} is on the music host` +
+                    (found.length ? `; ${found.join(' and ')} read from its tags.` : '.');
+            } catch (e) {
+                if (seq === tagSeq) hint.textContent = `Couldn't reach the music host (${e.message}).`;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('songLabel').addEventListener('input', autoFill);
+            ['songKey', 'songFilename', 'songCover', 'songCreated', 'songSuno'].forEach(id => {
+                document.getElementById(id).addEventListener('input', e => {
+                    if (e.isTrusted) e.target.dataset.manual = 'true';
+                });
             });
-            keyEl.addEventListener('input', () => { keyEl.dataset.manual = 'true'; });
+            // A hand-typed key or filename still updates what depends on it.
+            document.getElementById('songKey').addEventListener('input', () => {
+                if (document.getElementById('songId').value) return;
+                const key = document.getElementById('songKey').value.trim();
+                if (autoSet('songCover', key ? COVER_HOST + key + '.jpg' : '')) previewCover(document.getElementById('songCover').value);
+            });
+            document.getElementById('songFilename').addEventListener('input', () => {
+                if (document.getElementById('songId').value) return;
+                clearTimeout(tagTimer);
+                tagTimer = setTimeout(readTags, 600);
+            });
         });
 
         // ------------------------------------------------------------
