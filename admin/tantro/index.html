@@ -1660,7 +1660,7 @@ ${bug.debug_log ? escapeHtml(bug.debug_log) : '<em>No debug log</em>'}
                  +  '</tr>';
             rows.forEach(r => {
                 const label = r.value == null
-                    ? '<span style="color:var(--text-dim);">General (untagged)</span>'
+                    ? '<span title="Browsers with no ?aud= tag: everyone who didn&#39;t arrive through a tagged link, or who cleared it with ?aud=none." style="color:var(--text-dim);cursor:help;">General</span>'
                     : escapeHtml(r.value);
                 const startPct = r.visits > 0 ? (r.started / r.visits * 100).toFixed(1) + '%' : '—';
                 html += `<tr style="border-bottom:1px solid rgba(255,255,255,0.1);">
