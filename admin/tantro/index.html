@@ -1647,8 +1647,7 @@ ${bug.debug_log ? escapeHtml(bug.debug_log) : '<em>No debug log</em>'}
             const byWin = (cachedStats && cachedStats.audiences) || {};
             const rows = byWin[currentWindow === 'lifetime' ? 'total' : currentWindow] || [];
             if (rows.length === 0) { el.innerHTML = ''; return; }
-            let html = '<h3 style="margin:0 0 6px;color:var(--primary);">> Audiences</h3>';
-            html += '<div style="color:var(--text-dim);font-size:0.85em;margin-bottom:10px;">Visits from links tagged ?aud=… (e.g. ?aud=fam). The tag sticks to the browser.</div>';
+            let html = '<h3 title="Visits from links tagged ?aud=… (e.g. ?aud=fam). The tag sticks to the browser." style="margin:0 0 10px;color:var(--primary);cursor:help;">> Audiences</h3>';
             html += '<table style="width:100%;border-collapse:collapse;margin-bottom:18px;">';
             html += '<tr style="border-bottom:1px solid var(--primary);">'
                  +  '<th style="text-align:left;padding:5px;">Audience</th>'

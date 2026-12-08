@@ -921,13 +921,12 @@
             const key  = currentWindow === 'lifetime' ? 'total' : currentWindow;
             const rows = (all && all[key]) || [];
             const winLabel = currentWindow === 'lifetime' ? 'lifetime' : 'last ' + currentWindow;
-            let html = '<h3 style="margin:0 0 10px;color:var(--primary);">> Audiences</h3>';
+            let html = `<h3 title="Visits from links tagged ?aud=… (e.g. ?aud=fam). The tag sticks to the browser. (${winLabel})" style="margin:0 0 10px;color:var(--primary);cursor:help;">> Audiences</h3>`;
             if (!all) {
                 html += '<div style="color:var(--text-dim);font-size:12px;">Waiting for the API update.</div>';
                 el.innerHTML = html;
                 return;
             }
-            html += `<div style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">Visits from links tagged ?aud=… (e.g. ?aud=fam). The tag sticks to the browser. (${winLabel})</div>`;
             if (rows.length === 0) {
                 html += `<div style="color:var(--text-dim);font-size:12px;">No visits (${winLabel}).</div>`;
                 el.innerHTML = html;
