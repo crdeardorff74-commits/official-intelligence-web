@@ -143,6 +143,9 @@
                     <div id="shares"></div>
                     <h3 class="sub-h tip" title="Visits that came in through a shared link or a game's end credits (?via=…).">📥 ARRIVALS FROM LINKS</h3>
                     <div id="arrivals"></div>
+                    <h3 class="sub-h tip" title="Each browser counts under the latest ?aud= tag it ever arrived with; untagged browsers are General.">👪 AUDIENCES</h3>
+                    <div class="hint">Visits from links tagged ?aud=… (e.g. ?aud=fam). The tag sticks to the browser.</div>
+                    <div id="audiences"></div>
                     <h3 class="sub-h tip" title="Shares of one song (the &quot;Share&quot; link under the song title). Opens = visits that arrived on that song's shared link.">🎵 SONG SHARES</h3>
                     <div id="songShares" class="scroll"></div>
                 </div>
@@ -262,6 +265,11 @@
             const GAME_VIA = { tantro: 'TANTЯO credits', circuitousness: 'Circuitousness credits', site: 'OI website' };
             document.getElementById('arrivals').innerHTML = simple(
                 d.arrivals_by_via.map(r => ({ ...r, value: GAME_VIA[r.value] || r.value })), 'Came from');
+            document.getElementById('audiences').innerHTML = table(
+                ['Audience', 'Visitors', 'Visits', 'Listeners', 'Listens'],
+                (d.audiences || []).map(r => [r.audience == null ? 'General (untagged)' : esc(r.audience),
+                    fmt(r.visitors), fmt(r.visits), fmt(r.listeners), fmt(r.listens)]),
+                'No visits in this period.');
             document.getElementById('suno').innerHTML = simple(d.suno_by_link, 'Link');
             document.getElementById('games').innerHTML = simple(d.game_by_slug || [], 'Game');
             document.getElementById('devices').innerHTML = simple(d.devices, 'Device');
@@ -271,7 +279,7 @@
         // First column of a row may be an index; numeric columns are right-aligned by header name.
         function table(head, rows, emptyText) {
             if (!rows.length) return `<div class="empty">${emptyText}</div>`;
-            const numCols = new Set(head.map((h, i) => ['Song', 'Platform', 'Came from', 'Link', 'Game', 'Device', 'Language'].includes(h) ? -1 : i));
+            const numCols = new Set(head.map((h, i) => ['Song', 'Platform', 'Came from', 'Link', 'Game', 'Device', 'Language', 'Audience'].includes(h) ? -1 : i));
             return '<table><thead><tr>' + head.map((h, i) => `<th class="${numCols.has(i) ? 'num' : ''}">${h}</th>`).join('') + '</tr></thead><tbody>' +
                 rows.map(r => '<tr>' + r.map((c, i) => `<td class="${numCols.has(i) ? 'num' : ''}">${c}</td>`).join('') + '</tr>').join('') +
                 '</tbody></table>';

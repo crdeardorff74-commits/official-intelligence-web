@@ -224,6 +224,7 @@
                     <div id="visitOS"></div>
                     <div id="visitShares"></div>
                     <div id="visitShareArrivals"></div>
+                    <div id="visitAudiences"></div>
                     <div id="visitShareSource"></div>
                     <div id="visitCredits"></div>
                     <div id="visitDonate"></div>
@@ -568,6 +569,7 @@
                 renderOsBreakdown();
                 renderShareBreakdown();
                 renderShareArrivals();
+                renderAudiences();
                 renderShareSource();
                 renderCreditsBreakdown();
                 renderDonate();
@@ -600,7 +602,7 @@
             document.querySelectorAll('.window-tab').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
             currentWindow = win;
-            if (cachedStats) { renderSummary(); renderOnsiteFunnel(); renderShareSource(); renderShareArrivals(); renderSolveAudio(); }
+            if (cachedStats) { renderSummary(); renderOnsiteFunnel(); renderShareSource(); renderShareArrivals(); renderAudiences(); renderSolveAudio(); }
             if (cachedFirstRun) renderFirstRun();
             // Engagement aggregates server-side, so a tab change has to
             // RE-FETCH — there is no windowed field on cachedEngagement to
@@ -888,6 +890,65 @@
                 tl += r.loads; tv += r.visits; ts += r.started; tf += r.finished;
                 html += `<tr style="border-bottom:1px solid rgba(255,255,255,0.1);">
                     <td style="padding:5px;color:var(--text-dim);">${escapeHtml(r.platform)}</td>
+                    <td style="text-align:right;padding:5px;">${r.loads}</td>
+                    <td style="text-align:right;padding:5px;">${r.visits}</td>
+                    <td style="text-align:right;padding:5px;">${r.started}</td>
+                    <td style="text-align:right;padding:5px;">${r.finished}</td>
+                </tr>`;
+            });
+            if (rows.length > 1) {
+                html += `<tr style="font-weight:bold;">
+                    <td style="padding:5px;">Total</td>
+                    <td style="text-align:right;padding:5px;">${tl}</td>
+                    <td style="text-align:right;padding:5px;">${tv}</td>
+                    <td style="text-align:right;padding:5px;">${ts}</td>
+                    <td style="text-align:right;padding:5px;">${tf}</td>
+                </tr>`;
+            }
+            html += '</table>';
+            el.innerHTML = html;
+        }
+
+        // ── Audiences (2026-12-08) ──
+        // Traffic per ?aud=<tag> (audience.js in the game, sticky per
+        // browser), so links handed to family / friends can be told apart
+        // from general traffic. The untagged bucket arrives keyed null.
+        // Follows the window tabs; sorted by visits server-side.
+        function renderAudiences() {
+            const el = document.getElementById('visitAudiences');
+            if (!el) return;
+            const all  = (cachedStats && cachedStats.audiences) || null;
+            const key  = currentWindow === 'lifetime' ? 'total' : currentWindow;
+            const rows = (all && all[key]) || [];
+            const winLabel = currentWindow === 'lifetime' ? 'lifetime' : 'last ' + currentWindow;
+            let html = '<h3 style="margin:0 0 10px;color:var(--primary);">> Audiences</h3>';
+            if (!all) {
+                html += '<div style="color:var(--text-dim);font-size:12px;">Waiting for the API update.</div>';
+                el.innerHTML = html;
+                return;
+            }
+            html += `<div style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">Visits from links tagged ?aud=… (e.g. ?aud=fam). The tag sticks to the browser. (${winLabel})</div>`;
+            if (rows.length === 0) {
+                html += `<div style="color:var(--text-dim);font-size:12px;">No visits (${winLabel}).</div>`;
+                el.innerHTML = html;
+                return;
+            }
+            html += '<table style="width:100%;border-collapse:collapse;">';
+            html += '<tr style="border-bottom:1px solid var(--primary);">'
+                 +  '<th style="text-align:left;padding:5px;">Audience</th>'
+                 +  '<th style="text-align:right;padding:5px;" title="page loads, including people who left without playing">Loads</th>'
+                 +  '<th style="text-align:right;padding:5px;" title="loads that interacted enough to create a visit row">Visits</th>'
+                 +  '<th style="text-align:right;padding:5px;">Started</th>'
+                 +  '<th style="text-align:right;padding:5px;">Finished</th>'
+                 +  '</tr>';
+            let tl = 0, tv = 0, ts = 0, tf = 0;
+            rows.forEach(r => {
+                tl += r.loads; tv += r.visits; ts += r.started; tf += r.finished;
+                const label = r.audience == null
+                    ? '<em>General (untagged)</em>'
+                    : escapeHtml(r.audience);
+                html += `<tr style="border-bottom:1px solid rgba(255,255,255,0.1);">
+                    <td style="padding:5px;color:var(--text-dim);">${label}</td>
                     <td style="text-align:right;padding:5px;">${r.loads}</td>
                     <td style="text-align:right;padding:5px;">${r.visits}</td>
                     <td style="text-align:right;padding:5px;">${r.started}</td>

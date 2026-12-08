@@ -23,6 +23,9 @@
         .legal .intro { color: #b9f5d6; }
     </style>
 
+    <!-- Audience tag (?aud=fam etc.): remembered per browser and appended to
+         links into the games/apps. See js/audience.js. -->
+    <script src="/js/audience.js"></script>
     <!-- Google Ads conversion tag. Inert until GOOGLE_ADS_ID is set in
          the file, and never loaded on admin/auth pages, off-origin, or
          for EEA/UK/CH visitors (no consent banner needed). Conversions
@@ -50,7 +53,7 @@
     <main>
         <div class="legal">
             <h1>PRIVACY POLICY</h1>
-            <p class="updated">Last updated: December 6, 2026</p>
+            <p class="updated">Last updated: December 8, 2026</p>
 
             <p class="intro">Official Intelligence is the personal label under which
             <strong>Christopher Ryan Deardorff</strong> — one person, an independent solo
@@ -85,6 +88,12 @@
             servers and hosting providers also process your IP address (for example to operate
             leaderboards, prevent abuse, and rate-limit requests). We do not track activity on
             localhost/development builds.</p>
+
+            <p><strong>Invitation links.</strong> Links we share personally, for example with
+            family and friends, may end in a short label such as <strong>?aud=fam</strong>. Your
+            browser remembers that label and sends it with the usage data above, so we can tell
+            invited visitors' activity apart from general traffic. It is a group label, not an
+            identity. Adding <strong>?aud=none</strong> to any of our addresses removes it.</p>
 
             <p><strong>Listening data (Digeratist: The Soundtracks).</strong> The music app keeps a
             random, anonymous listener ID in your browser and sends it with what you listen to and

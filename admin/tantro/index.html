@@ -332,6 +332,7 @@
                         <div id="visitRecent" style="margin-top: 20px;"></div>
                         <div id="visitReferrers" style="margin-top: 20px;"></div>
                         <div id="visitCampaigns" style="margin-top: 20px;"></div>
+                        <div id="visitAudiences" style="margin-top: 20px;"></div>
                         <div id="visitLanguages" style="margin-top: 20px;"></div>
                     </div>
                     <div class="visits-right">
@@ -1081,7 +1082,7 @@ ${bug.debug_log ? escapeHtml(bug.debug_log) : '<em>No debug log</em>'}
             document.querySelectorAll('.window-tab').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
             currentWindow = win;
-            if (cachedStats) renderSummary();
+            if (cachedStats) { renderSummary(); renderAudiences(); }
             loadEngagement();   // its own query window — must re-fetch, not re-render
         }
 
@@ -1375,6 +1376,7 @@ ${bug.debug_log ? escapeHtml(bug.debug_log) : '<em>No debug log</em>'}
 
                     renderRecentVisits();
                     renderCampaigns();
+                    renderAudiences();
                 }
             } catch (err) {
                 document.getElementById('visitStats').innerHTML = '<p style="color: var(--text-dim);">Failed to load visit stats</p>';
@@ -1631,6 +1633,46 @@ ${bug.debug_log ? escapeHtml(bug.debug_log) : '<em>No debug log</em>'}
                 });
                 html += '</table>';
             });
+            el.innerHTML = html;
+        }
+
+        // ── Audiences (?aud=<tag>, 2026-12-08) ──
+        // Links the owner hands to family / friends carry ?aud=fam etc.; the
+        // game's audience.js keeps the tag per browser and sends it on the
+        // load and visit POSTs. Untagged traffic is the null row. Follows the
+        // window tabs; the API calls lifetime 'total'.
+        function renderAudiences() {
+            const el = document.getElementById('visitAudiences');
+            if (!el) return;
+            const byWin = (cachedStats && cachedStats.audiences) || {};
+            const rows = byWin[currentWindow === 'lifetime' ? 'total' : currentWindow] || [];
+            if (rows.length === 0) { el.innerHTML = ''; return; }
+            let html = '<h3 style="margin:0 0 6px;color:var(--primary);">> Audiences</h3>';
+            html += '<div style="color:var(--text-dim);font-size:0.85em;margin-bottom:10px;">Visits from links tagged ?aud=… (e.g. ?aud=fam). The tag sticks to the browser.</div>';
+            html += '<table style="width:100%;border-collapse:collapse;margin-bottom:18px;">';
+            html += '<tr style="border-bottom:1px solid var(--primary);">'
+                 +  '<th style="text-align:left;padding:5px;">Audience</th>'
+                 +  '<th style="text-align:right;padding:5px;" title="page loads: impressions, including people who left without touching anything">Loads</th>'
+                 +  '<th style="text-align:right;padding:5px;" title="loads that interacted enough to create a visit row">Visits</th>'
+                 +  '<th style="text-align:right;padding:5px;">Started</th>'
+                 +  '<th style="text-align:right;padding:5px;" title="visits that reached a game over">Finished</th>'
+                 +  '<th style="text-align:right;padding:5px;" title="started / visits">Start%</th>'
+                 +  '</tr>';
+            rows.forEach(r => {
+                const label = r.value == null
+                    ? '<span style="color:var(--text-dim);">General (untagged)</span>'
+                    : escapeHtml(r.value);
+                const startPct = r.visits > 0 ? (r.started / r.visits * 100).toFixed(1) + '%' : '—';
+                html += `<tr style="border-bottom:1px solid rgba(255,255,255,0.1);">
+                    <td style="padding:5px;word-break:break-all;">${label}</td>
+                    <td style="text-align:right;padding:5px;">${r.loads}</td>
+                    <td style="text-align:right;padding:5px;">${r.visits}</td>
+                    <td style="text-align:right;padding:5px;">${r.started}</td>
+                    <td style="text-align:right;padding:5px;">${r.finished}</td>
+                    <td style="text-align:right;padding:5px;">${startPct}</td>
+                </tr>`;
+            });
+            html += '</table>';
             el.innerHTML = html;
         }
 
