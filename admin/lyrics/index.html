@@ -288,16 +288,27 @@
             const a = $('audio');
             // The reaction delay is in real seconds; at a slower speed it covers less of the song.
             const lag = (Number($('reaction').value) || 0) * a.playbackRate;
-            lines[cursor].t = Math.max(0, Math.round((a.currentTime - lag) * 100) / 100);
+            setTime(lines[cursor], (a.currentTime - lag));
             setDirty(true);
             moveCursor(1);
             renderLines();
         }
 
+        // A line's word times (w, from the alignment script) move with it, so
+        // re-stamping or nudging a line keeps its word highlight in step.
+        function setTime(l, t) {
+            t = Math.max(0, Math.round(t * 100) / 100);
+            if (Array.isArray(l.w) && l.t != null) {
+                const d = t - l.t;
+                l.w = l.w.map((v) => Math.max(0, Math.round((v + d) * 100) / 100));
+            } else delete l.w;
+            l.t = t;
+        }
+
         function nudge(by) {
             const l = lines[cursor];
             if (!l || l.t == null) return;
-            l.t = Math.max(0, Math.round((l.t + by) * 100) / 100);
+            setTime(l, l.t + by);
             setDirty(true);
             renderLines();
         }
@@ -357,7 +368,7 @@
             for (const l of next) {
                 if (!l.x) continue;
                 const o = oldSung[k++];
-                if (o && o.x === l.x && o.t != null) l.t = o.t;
+                if (o && o.x === l.x && o.t != null) { l.t = o.t; if (o.w) l.w = o.w; }
             }
             lines = next;
             cursor = firstUntimed();
@@ -443,7 +454,7 @@
                     case '[': case '{': nudge(e.shiftKey ? -0.5 : -0.1); break;
                     case ']': case '}': nudge(e.shiftKey ? 0.5 : 0.1); break;
                     case 'Delete': case 'Backspace':
-                        if (lines[cursor]) { delete lines[cursor].t; setDirty(true); renderLines(); }
+                        if (lines[cursor]) { delete lines[cursor].t; delete lines[cursor].w; setDirty(true); renderLines(); }
                         break;
                     default: return;
                 }
