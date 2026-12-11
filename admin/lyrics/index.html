@@ -138,7 +138,7 @@
                     <ul id="lines" class="ly-lines"></ul>
 
                     <div id="textBox" hidden>
-                        <p class="ly-src" style="margin: 0.6rem 0;">One line per sung line. <code>[Verse]</code> markers and blank lines become gaps. Paste from the song's text file, or load it. Times stay on lines whose words didn't change.</p>
+                        <p class="ly-src" style="margin: 0.6rem 0;">One line per sung line. <code>[Verse]</code> markers and blank lines become gaps. Paste from the song's text file, or load it. Times stay on lines whose words didn't change, and on lines edited in place (same number of words, no lines added or removed).</p>
                         <textarea id="text" class="ly-text"></textarea>
                         <div class="ly-actions">
                             <label class="btn btn-small" style="cursor: pointer;">LOAD .TXT
@@ -363,12 +363,18 @@
         function applyText() {
             const next = parseText($('text').value);
             // Keep each time whose sung line (by position among sung lines) still has the same words.
+            // An edit within a line (a comma added, a word respelled) keeps its times too, as long
+            // as no sung line was added or removed and the word count is the same, so the word
+            // times still fit (Ryan, 2026-12-11: adding a comma lost a line's highlight).
             const oldSung = lines.filter((l) => l.x);
+            const sameCount = oldSung.length === next.filter((l) => l.x).length;
+            const nWords = (x) => x.split(/\s+/).filter(Boolean).length;
             let k = 0;
             for (const l of next) {
                 if (!l.x) continue;
                 const o = oldSung[k++];
-                if (o && o.x === l.x && o.t != null) { l.t = o.t; if (o.w) l.w = o.w; }
+                if (!o || o.t == null) continue;
+                if (o.x === l.x || (sameCount && nWords(o.x) === nWords(l.x))) { l.t = o.t; if (o.w) l.w = o.w; }
             }
             lines = next;
             cursor = firstUntimed();
