@@ -116,6 +116,7 @@
                 
                 <div class="editor-actions">
                     <button class="btn btn-primary" onclick="savePost()">SAVE POST</button>
+                    <button class="btn btn-primary" onclick="BlogPreview.open()">PREVIEW</button>
                     <button class="btn btn-danger" onclick="hideEditor()">CANCEL</button>
                 </div>
             </div>
@@ -153,6 +154,8 @@
         </div>
     </main>
     
+    <!-- The PREVIEW button; shared by both copies of the blog editor. -->
+    <script src="/js/blog-preview.js"></script>
     <script>
         const API_URL = 'https://official-intelligence-api.onrender.com';
         let token = localStorage.getItem('oi_token');
@@ -171,6 +174,7 @@
                 const data = await res.json();
                 
                 if (data.user?.is_admin) {
+                    BlogPreview.setUser(data.user);
                     document.getElementById('adminContent').style.display = 'block';
                     loadPosts();
                     loadRecordingsStats();
@@ -225,6 +229,7 @@
         
         // Show editor
         function showEditor(post = null) {
+            BlogPreview.editing(post);
             document.getElementById('editor').classList.add('active');
             document.getElementById('editorTitle').textContent = post ? '> EDIT POST' : '> NEW POST';
             
@@ -250,6 +255,7 @@
         }
         
         function hideEditor() {
+            BlogPreview.close();
             document.getElementById('editor').classList.remove('active');
         }
         
@@ -383,6 +389,7 @@
                 
                 if (res.ok && data.url) {
                     document.getElementById('postImage').value = data.url;
+                    BlogPreview.changed();
                     preview.innerHTML = `<img src="${data.url}" alt="Preview">`;
                     status.textContent = 'UPLOAD COMPLETE';
                     status.className = 'upload-status success';
