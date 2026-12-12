@@ -880,7 +880,8 @@
         // the MP3 on the music host and the cover on the image host under the
         // names it derives from the title, so this derives the same ones:
         //   key      = songs.py _slugify_key (and add-songs.py song_key)
-        //   filename = add-songs.py dotted(): spaces -> periods, + .mp3
+        //   filename = add-songs.py dotted(): spaces -> periods, + .mp3, and
+        //              no double quotes (a file name can't hold them)
         //   cover    = the image host's covers/<key>.jpg
         // and then reads the Suno id and created date from the MP3's own tags
         // on the music host (its first 256 KB, as add-songs.py does). A field
@@ -897,7 +898,7 @@
                 .slice(0, 100);
         }
         function filenameFromLabel(label) {
-            const t = label.trim().replace(/\s+/g, '.');
+            const t = label.replace(/["“”]/g, '').trim().replace(/\s+/g, '.');
             return t ? t + '.mp3' : '';
         }
 
