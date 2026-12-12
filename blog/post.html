@@ -113,6 +113,23 @@
             color: var(--text-dim);
         }
         
+        /* Only on the editor's preview (/blog/_preview). */
+        .preview-badge {
+            position: fixed;
+            right: 1rem;
+            bottom: 1rem;
+            z-index: 1000;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            background: #ff4fa3;
+            color: #fff;
+            font-family: Inter, sans-serif;
+            font-size: 0.85rem;
+            font-weight: 700;
+            box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.5);
+            pointer-events: none;
+        }
+        
         .error-state {
             text-align: center;
             padding: clamp(2.5rem, 6vw, 3.75rem) clamp(1rem, 2vw, 1.25rem);
@@ -172,6 +189,44 @@
     <script>
         // API_URL, formatDate, escapeHtml are defined in auth.js
         
+        // The blog editor's PREVIEW button opens this same page at
+        // /blog/_preview (no real slug starts with "_"), so a preview is
+        // exactly what publishing gives. The draft comes from the editor
+        // through this browser's storage, never the server, and the page
+        // follows along as it's edited. Key shared with admin/blog/index.html.
+        const PREVIEW_KEY = 'oi_blogPreview_v1';
+        
+        function readDraft(raw) {
+            try { return JSON.parse(raw); } catch (e) { return null; }
+        }
+        
+        function showPreview() {
+            let draft = null;
+            try { draft = readDraft(localStorage.getItem(PREVIEW_KEY)); } catch (e) {}
+            if (draft) {
+                renderPost(draft);
+            } else {
+                showError();
+                document.querySelector('.error-state h1').textContent = 'NOTHING TO PREVIEW';
+                document.querySelector('.error-state p').textContent = 'Open the post in the blog editor and click PREVIEW.';
+            }
+            document.title = `PREVIEW: ${draft ? draft.title || 'Untitled' : 'nothing yet'}`;
+            const badge = document.createElement('div');
+            badge.className = 'preview-badge';
+            badge.textContent = 'PREVIEW';
+            document.body.appendChild(badge);
+            
+            window.addEventListener('storage', (e) => {
+                // Removed (the editor was saved or closed): keep the last view.
+                const next = e.key === PREVIEW_KEY && e.newValue ? readDraft(e.newValue) : null;
+                if (!next) return;
+                const y = window.scrollY;
+                renderPost(next);
+                document.title = `PREVIEW: ${next.title || 'Untitled'}`;
+                window.scrollTo(0, y);
+            });
+        }
+        
         async function loadPost() {
             // Get slug from URL path: /blog/my-post-slug -> my-post-slug
             const path = window.location.pathname;
@@ -179,6 +234,11 @@
             
             if (!slug) {
                 window.location.href = '/blog/';
+                return;
+            }
+            
+            if (slug === '_preview') {
+                showPreview();
                 return;
             }
             
@@ -201,30 +261,33 @@
                 // Update page title
                 document.title = `${post.title} - Official Intelligence`;
                 
-                // Render post
-                document.getElementById('postContainer').innerHTML = `
-                    <a href="/blog/" class="back-link">← BACK TO BLOG</a>
-                    
-                    ${post.featured_image ? `<img src="${post.featured_image}" alt="" class="featured-image">` : ''}
-                    
-                    <h1 class="post-title">${escapeHtml(post.title)}</h1>
-                    
-                    <div class="post-meta">
-                        <span class="date">${formatDate(post.published_at)}</span>
-                        <span class="author">by ${post.author?.display_name || post.author?.username || 'Unknown'}</span>
-                    </div>
-                    
-                    <div class="post-body">
-                        ${post.content}
-                    </div>
-                    
-                    ${post.tags ? `<div class="post-tags">Tags: ${post.tags}</div>` : ''}
-                `;
+                renderPost(post);
                 
             } catch (err) {
                 console.error('Failed to load post:', err);
                 showError();
             }
+        }
+        
+        function renderPost(post) {
+            document.getElementById('postContainer').innerHTML = `
+                <a href="/blog/" class="back-link">← BACK TO BLOG</a>
+                
+                ${post.featured_image ? `<img src="${post.featured_image}" alt="" class="featured-image">` : ''}
+                
+                <h1 class="post-title">${escapeHtml(post.title)}</h1>
+                
+                <div class="post-meta">
+                    <span class="date">${formatDate(post.published_at)}</span>
+                    <span class="author">by ${post.author?.display_name || post.author?.username || 'Unknown'}</span>
+                </div>
+                
+                <div class="post-body">
+                    ${post.content}
+                </div>
+                
+                ${post.tags ? `<div class="post-tags">Tags: ${post.tags}</div>` : ''}
+            `;
         }
         
         function showError() {

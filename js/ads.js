@@ -80,6 +80,9 @@
         return EEA_TZ_EXTRA.indexOf(tz) !== -1;
     }
 
+    // The blog editor's preview is the owner looking at a draft.
+    if (location.pathname.indexOf('/blog/_preview') === 0) return;
+
     if (!GOOGLE_ADS_ID || !isOwnOrigin() || isEEA()) return;
 
     window.dataLayer = window.dataLayer || [];

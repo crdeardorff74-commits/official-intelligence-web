@@ -95,6 +95,7 @@
                 
                 <div class="editor-buttons">
                     <button class="btn btn-primary" onclick="savePost()">SAVE POST</button>
+                    <button class="btn btn-primary" onclick="previewPost()">PREVIEW</button>
                     <button class="btn btn-danger" onclick="hideEditor()">CANCEL</button>
                 </div>
             </div>
@@ -108,6 +109,8 @@
     <script>
         const API_URL = 'https://official-intelligence-api.onrender.com';
         let token = localStorage.getItem('oi_token');
+        let currentUser = null;
+        let editorPost = null;   // the saved post being edited; null for a new one
         
         // Check admin status
         async function checkAdmin() {
@@ -123,6 +126,7 @@
                 const data = await res.json();
                 
                 if (data.user?.is_admin) {
+                    currentUser = data.user;
                     document.getElementById('adminContent').style.display = 'block';
                     loadPosts();
                 } else {
@@ -175,6 +179,8 @@
         
         // Show editor
         function showEditor(post = null) {
+            stopPreview();
+            editorPost = post;
             document.getElementById('editor').classList.add('active');
             document.getElementById('editorTitle').textContent = post ? '> EDIT POST' : '> NEW POST';
             
@@ -199,7 +205,70 @@
             status.textContent = '';
         }
         
+        // ── Preview ──
+        // Opens the real post page (blog/post.html at /blog/_preview) on what's
+        // in the editor now, saved or not. The draft goes through this
+        // browser's storage, and the open preview follows later edits. Nothing
+        // is saved or published. Key shared with blog/post.html.
+        const PREVIEW_KEY = 'oi_blogPreview_v1';
+        let previewing = false, previewTimer = null;
+        
+        function previewPost() {
+            if (!writePreview()) {
+                showMessage('Could not hand the draft to the preview (browser storage is blocked or full)', 'error');
+                return;
+            }
+            previewing = true;
+            const tab = window.open('/blog/_preview', 'oi-blog-preview');
+            if (tab) tab.focus();
+            else showMessage('The browser blocked the preview tab: allow pop-ups for this site', 'error');
+        }
+        
+        // The post as the API would give it once saved and published.
+        function writePreview() {
+            const value = (id) => document.getElementById(id).value;
+            const override = value('postAuthor');
+            const draft = {
+                title: value('postTitle').trim(),
+                content: value('postContent').trim(),
+                featured_image: value('postImage') || null,
+                tags: value('postTags') ? value('postTags').split(',') : [],
+                author: override ? { display_name: override } : authorForPreview(),
+                // Like the API's times: UTC, with no "Z".
+                published_at: editorPost?.published_at || new Date().toISOString().slice(0, -1)
+            };
+            try {
+                localStorage.setItem(PREVIEW_KEY, JSON.stringify(draft));
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+        
+        // A saved post keeps its own author, unless that was the override
+        // just taken off.
+        function authorForPreview() {
+            return (editorPost && !editorPost.author_display_override && editorPost.author) || currentUser;
+        }
+        
+        function previewChanged() {
+            if (!previewing) return;
+            clearTimeout(previewTimer);
+            previewTimer = setTimeout(writePreview, 500);
+        }
+        
+        function stopPreview() {
+            clearTimeout(previewTimer);
+            previewing = false;
+            try { localStorage.removeItem(PREVIEW_KEY); } catch (e) {}
+        }
+        
+        ['input', 'change'].forEach((type) => {
+            document.getElementById('editor').addEventListener(type, previewChanged);
+        });
+        
         function hideEditor() {
+            stopPreview();
             document.getElementById('editor').classList.remove('active');
         }
         
@@ -333,6 +402,7 @@
                 
                 if (res.ok && data.url) {
                     document.getElementById('postImage').value = data.url;
+                    previewChanged();
                     preview.innerHTML = `<img src="${data.url}" alt="Preview">`;
                     status.textContent = 'UPLOAD COMPLETE';
                     status.className = 'upload-status success';
