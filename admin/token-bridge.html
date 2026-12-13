@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex">
+<title>Official Intelligence</title>
+<!--
+    Hands this browser's admin login to Digeratist (Ryan, 2026-12-13), for its
+    lyrics timing editor. Digeratist is another origin, so it can't read
+    localStorage here; it loads this page in a hidden iframe instead. Both are
+    official-intelligence.art, so the iframe sees the site's own storage.
+
+    The token goes to Digeratist's origin ONLY: postMessage drops the message
+    if this page is framed by anything else. The API checks the token on every
+    save, so a logged-out or non-admin browser can't edit anything.
+-->
+</head>
+<body>
+<script>
+(function () {
+    var APP = 'https://digeratist.official-intelligence.art';
+    if (window.parent === window) return;
+    var token = null;
+    try { token = localStorage.getItem('oi_token'); } catch (e) {}
+    window.parent.postMessage({ oiAdminToken: token }, APP);
+})();
+</script>
+</body>
+</html>
