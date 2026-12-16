@@ -228,10 +228,11 @@ main {
 .section-row .more:hover { text-decoration: underline; }
 
 /* ── Game cards ─────────────────────────────────────────────────────── */
-/* Games: TANTЯO across the top, Circuitousness and Project ??? under it. */
+/* Games: Circuitousness across the top; TANTЯO (wider, it has the long
+   write-up) and Project ??? under it. */
 .play-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
     gap: clamp(0.75rem, 1.4vw, 1rem);
 }
 .play-grid .feature { grid-column: 1 / -1; }
@@ -624,7 +625,7 @@ h1.section-header {
     .home .play-grid {
         flex: 1 1 0;
         min-height: 0;
-        grid-template-rows: minmax(0, 1.55fr) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1.35fr) minmax(0, 1fr);
     }
     .home .game-card { min-height: 0; }
     .home .game-card .game-card-image, .home .game-card.feature .game-card-image { aspect-ratio: auto; flex: 1 1 0; min-height: 0; }
@@ -632,14 +633,6 @@ h1.section-header {
     .home .game-card h3 { font-size: 1.05rem; margin-bottom: 0.15rem; }
     .home .game-card.feature h3 { font-size: 1.3rem; }
     .home .game-card p { font-size: 0.86rem; line-height: 1.45; }
-    /* Two lines at most, so the longer write-up fits whichever card it sits in. */
-    .home .game-card p {
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
-        line-clamp: 2;
-        overflow: hidden;
-    }
     /* Last resort on a very short window: the side column scrolls inside
        itself rather than the page growing. */
     .home-side { min-height: 0; overflow-y: auto; padding-top: 0.2rem; } /* room for the hover lift */
