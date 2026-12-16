@@ -663,6 +663,10 @@ body.narrow main { max-width: min(46rem, 94vw); }
     /* Last resort on a very short window: the side column scrolls inside
        itself rather than the page growing. */
     .home-side { min-height: 0; overflow-y: auto; }
+    /* The maker card takes up the column's leftover height, so its bottom edge
+       lines up with the game cards' at any window size (Ryan, 2026-12-16). */
+    .home-side > :last-child { flex: 1 0 auto; display: flex; flex-direction: column; }
+    .home-side .maker-card { flex: 1 0 auto; align-items: center; }
     .home footer { padding-top: 0.6rem; padding-bottom: 0.6rem; font-size: 0.8rem; }
     .home .footer-maker { font-size: 0.72rem; margin-top: 0.2rem; max-width: none; }
 }
