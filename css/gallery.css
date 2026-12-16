@@ -405,9 +405,31 @@ main {
     border-radius: var(--g-radius);
 }
 .blog-post-full:hover { border-color: var(--g-line-hi); }
-.blog-post-full .featured-image { border-bottom: none; }
 .featured-image { border-radius: var(--g-radius) var(--g-radius) 0 0; }
 .post-content { padding: clamp(1rem, 2.2vw, 1.6rem); }
+/* The blog list: a small banner beside each post's text, shown whole (most
+   are wide strips with lettering, so cropping cuts words off). Below 48rem
+   wide it goes above the text instead. (Ryan, 2026-12-16) */
+.blog-post-full {
+    display: flex;
+    align-items: center;
+    gap: clamp(1rem, 2vw, 1.5rem);
+    padding: clamp(0.9rem, 1.6vw, 1.25rem);
+}
+.blog-post-full .featured-image {
+    flex: none;
+    width: 18rem;
+    aspect-ratio: 3 / 1;
+    max-height: none;
+    object-fit: contain;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+}
+.blog-post-full .post-content { flex: 1 1 0; min-width: 0; padding: 0; }
+.blog-post-full .post-meta { margin: 0.4rem 0; }
+.blog-post-full .excerpt { margin: 0.4rem 0; }
+.blog-post-full .excerpt:empty { display: none; }
 .post-title, .blog-post-full .post-title {
     font-family: var(--g-font);
     font-weight: 800;
@@ -555,6 +577,9 @@ footer a:hover { color: var(--g-text); }
 /* ── Small screens ──────────────────────────────────────────────────── */
 @media (max-width: 48rem) {
     .play-grid { grid-template-columns: 1fr; }
+    .blog-post-full { flex-direction: column; align-items: stretch; }
+    .blog-post-full .featured-image { width: 100%; }
+    .blog-post-full .post-content { flex: none; }
     header { column-gap: 0.75rem; }
     nav { margin-left: 0; flex-basis: 100%; order: 3; justify-content: flex-start; gap: 0.15rem; }
     nav a { padding: 0.3rem 0.55rem; }
@@ -572,17 +597,6 @@ footer a:hover { color: var(--g-text); }
 
 /* A single post and the password reset read better in a narrow column. */
 body.narrow main { max-width: min(46rem, 94vw); }
-
-/* The blog list's page title ("TRANSMISSION LOG") is an h1.section-header:
-   a page heading, not a small section label. */
-h1.section-header {
-    font-size: clamp(2rem, 4.5vw, 3rem);
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    color: var(--g-text);
-    text-transform: none;
-    margin-bottom: 1.5rem;
-}
 
 /* ── Home: two columns, one screen ───────────────────────────────────
    Ryan (2026-12-06): no scrolling to see the content. Games fill the left
