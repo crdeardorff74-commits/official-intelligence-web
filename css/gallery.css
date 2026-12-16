@@ -102,6 +102,9 @@ header {
 }
 
 .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
     font-family: var(--g-display);
     font-size: clamp(1.45rem, 2.4vw, 1.9rem);
     letter-spacing: 0.06em;
@@ -114,6 +117,14 @@ header {
     order: 1;
 }
 .logo:hover { color: #fff; }
+/* The favicon's power symbol, without its tile (Ryan, 2026-12-16). */
+.logo::before {
+    content: "";
+    flex: none;
+    height: 1.5em;
+    aspect-ratio: 24 / 26.5;
+    background: url("/power-symbol.svg") center / contain no-repeat;
+}
 
 nav {
     order: 2;
