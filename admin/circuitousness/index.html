@@ -1197,6 +1197,13 @@
         // automatically an intro rejection, and rows with a known innocent
         // explanation are tagged so they don't read as one.
         // Not window-filtered — always the newest rows overall.
+        // Aud column (Recent Visits + Return Players Audit): the ?aud= tag.
+        function audTag(r) {
+            return r.audience
+                ? escapeHtml(r.audience)
+                : '<span style="color:var(--text-dim);">—</span>';
+        }
+
         function renderRecentVisits() {
             const rows = (cachedStats && cachedStats.recent_visits) || [];
             const el = document.getElementById('visitRecent');
@@ -1352,6 +1359,7 @@
                  +  '<th style="text-align:left;padding:4px;" title="Leaderboard handle this BROWSER last submitted a score under (Marathon or PotD), matched on session_id. Browser-level and retroactive: it labels every row from that browser, including loads from before the name was first typed and loads where nothing was submitted. Blank = this browser has never submitted under a name (or submitted as Anonymous, or arrived with no session_id). The same person on a second device stays blank there until they submit from it too.">Player</th>'
                  +  '<th style="text-align:left;padding:4px;">Device</th>'
                  +  '<th style="text-align:left;padding:4px;">Lang</th>'
+                 +  '<th style="text-align:left;padding:4px;" title="Audience: the ?aud= tag this browser carried (e.g. fam, friend). Blank = General, no tag.">Aud</th>'
                  +  '<th style="text-align:left;padding:4px;" title="where the load ran: site = own origin; cg = CrazyGames embed; itch = itch embed; embed = framed on an unknown host; ↻itch = itch mobile redirect handoff: platform-redirect sent this load to the real origin, either by navigating away on its own (top-level on the itch CDN) or via the play-the-full-version overlay (the itch in-page iframe) — either way the intro never showed. Embed platform is inferred from the referrer.">Src</th>'
                  +  '<th style="text-align:center;padding:4px;white-space:nowrap;" title="reached Menu / Started / Finished / Shared. The first dot is the INTRO SPLASH being dismissed, not gameplay — so a bare ○○○ only means nobody tapped past the title screen on this load. A tagged row has a known innocent reason, and the tag REPLACES its dots (they are always ○○○ on those rows, so showing them only cost width): beacons? = the row recorded real play and the dots lost their writes; handoff = an itch redirect sent this load to the real origin, so the intro never showed; ↻reload = referred by the game host itself, i.e. a reload or tab re-entry; ↩seen = this browser dismissed the intro on another row here. Untagged ○○○ is the only kind that reads as a real intro rejection. Dots shown ALONGSIDE a tag would mean a row broke the funnel-monotonic rule — worth a look. The Shared dot is the exception: sharing is not a funnel stage, so it may light on a row whose other dots are dark.">M/S/F/Sh</th>'
                  +  '<th style="text-align:left;padding:4px;" title="Browser and major version, compacted from the raw user-agent — hover a cell for the full string. A UA matching the back end&apos;s bot filter is shown RAW and in amber instead: bots are rejected at POST /api/visit and should never have created a row at all, so seeing one here means the filter missed it.">User-Agent</th>'
@@ -1414,13 +1422,14 @@
                     <td style="padding:4px;white-space:nowrap;">${playerTag(r)}</td>
                     <td style="padding:4px;color:var(--text-dim);white-space:nowrap;">${escapeHtml(r.device)}/${escapeHtml(r.os)}</td>
                     <td style="padding:4px;color:var(--text-dim);white-space:nowrap;">${escapeHtml(r.lang)}</td>
+                    <td style="padding:4px;white-space:nowrap;">${audTag(r)}</td>
                     <td style="padding:4px;white-space:nowrap;">${srcTag}</td>
                     <td style="padding:4px;text-align:center;white-space:nowrap;">${msfCell(r)}</td>
                     <td style="padding:4px;color:var(--text-dim);white-space:nowrap;" title="${escapeHtml(ua)}">${uaLabel(ua)}</td>
                     <td style="padding:4px;">${/^[0-9a-fA-F-]{8}$/.test(r.session || '') ? `<button onclick="wipeSession('${escapeHtml(r.session)}')" title="Wipe this browser's rows (visits + share/credits clicks + puzzle results + page loads + first-run row)" style="background:none;border:1px solid rgba(255,80,80,0.4);color:#ff5050;border-radius:3px;cursor:pointer;font-size:10px;padding:1px 5px;">✕</button>` : ''}</td>
                 </tr>
                 <tr id="visitDetail${i}" style="display:none;border-bottom:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.03);">
-                    <td colspan="11">${visitDetailHtml(r)}</td>
+                    <td colspan="12">${visitDetailHtml(r)}</td>
                 </tr>`;
             });
             html += '</table>';
@@ -1597,6 +1606,7 @@
                  +  '<th style="text-align:left;padding:4px;" title="Leaderboard handle this BROWSER last submitted a score under (Marathon or PotD), matched on session_id. Browser-level and retroactive: it labels every row from that browser, including loads from before the name was first typed and loads where nothing was submitted. Blank = this browser has never submitted under a name (or submitted as Anonymous, or arrived with no session_id). The same person on a second device stays blank there until they submit from it too.">Player</th>'
                  +  '<th style="text-align:left;padding:4px;">Device</th>'
                  +  '<th style="text-align:left;padding:4px;">Lang</th>'
+                 +  '<th style="text-align:left;padding:4px;" title="Audience: the ?aud= tag this browser carried (e.g. fam, friend). Blank = General, no tag.">Aud</th>'
                  +  '<th style="text-align:left;padding:4px;">Returned (CT)</th>'
                  +  '</tr>';
             list.forEach(p => {
@@ -1612,6 +1622,7 @@
                     <td style="padding:4px;white-space:nowrap;">${playerTag(p)}</td>
                     <td style="padding:4px;color:var(--text-dim);white-space:nowrap;">${escapeHtml(p.device || '?')}/${escapeHtml(p.os || '?')}</td>
                     <td style="padding:4px;color:var(--text-dim);">${escapeHtml(p.language || '?')}</td>
+                    <td style="padding:4px;white-space:nowrap;">${audTag(p)}</td>
                     <td style="padding:4px;color:var(--text-dim);white-space:nowrap;">${escapeHtml(p.today_first_visit_ct || '?')}</td>
                 </tr>`;
             });
