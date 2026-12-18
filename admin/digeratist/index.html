@@ -37,9 +37,9 @@
         .stat-sub { font-size: 0.7rem; color: var(--text-dim); margin-top: 0.15rem; }
         .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); gap: 1.25rem; align-items: start; }
         .panel { background: var(--bg-darker); border: 2px solid var(--text-dim); padding: 1rem; min-width: 0; }
-        .panel h3 { font-family: 'Press Start 2P', cursive; font-size: 0.7rem; color: var(--neon-pink); margin-bottom: 0.75rem; line-height: 1.5; }
+        .panel h3 { font-family: 'Press Start 2P', cursive; font-size: 0.6rem; color: var(--neon-pink); margin-bottom: 0.75rem; line-height: 1.5; }
         .panel .hint { color: var(--text-dim); font-size: 0.9rem; margin-bottom: 0.5rem; }
-        table { width: 100%; border-collapse: collapse; font-size: 1rem; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
         th { text-align: left; color: var(--text-dim); font-weight: normal; border-bottom: 1px solid var(--text-dim); padding: 0.2rem 0.4rem; }
         td { padding: 0.2rem 0.4rem; border-bottom: 1px solid rgba(255, 255, 255, 0.05); color: var(--text-tertiary); }
         td.num, th.num { text-align: right; white-space: nowrap; }
@@ -49,7 +49,7 @@
         .daily div { flex: 1; background: var(--neon-green); opacity: 0.7; min-height: 1px; }
         .controls { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
         .controls select { padding: 0.4rem; background: var(--bg-dark); border: 2px solid var(--text-dim); color: var(--text-primary); font-family: 'VT323', monospace; font-size: 1rem; }
-        .empty { color: var(--text-dim); padding: 0.5rem 0; }
+        .empty { color: var(--text-dim); padding: 0.4rem 0; font-size: 0.85rem; }
         #adminContent { flex-direction: column; }
         .panel.col { display: flex; flex-direction: column; }
         .panel .sub-h, .sec + .sec h3 { margin-top: 1.25rem; }
@@ -66,7 +66,10 @@
             .panel.col .scroll { max-height: none; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
             .panel.col .sec.third { flex: 0 1 auto; max-height: calc(100% / 3); }
             .panel.col .sec.third .scroll { flex: 0 1 auto; }
-            .panel.links-col { overflow-y: auto; }
+            /* Several short lists: the whole column scrolls, and no list
+               shrinks to nothing inside it (Song Shares did, 2026-12-18). */
+            .panel.links-col, .panel.shares-col { overflow-y: auto; }
+            .panel.col.shares-col .scroll { flex: none; overflow-y: visible; }
         }
         /* Listeners popup (2026-12-06): find and wipe test traffic. */
         .lst-overlay { display: none; position: fixed; inset: 0; z-index: 1000; background: rgba(5, 5, 10, 0.75); backdrop-filter: blur(0.3rem); align-items: center; justify-content: center; }
@@ -141,7 +144,7 @@
                         <div id="rated0" class="scroll"></div>
                     </div>
                 </div>
-                <div class="panel col">
+                <div class="panel col shares-col">
                     <h3 class="tip" title="Share-button clicks, by platform: shares of the whole app and of single songs together.">📤 SHARES</h3>
                     <div id="shares"></div>
                     <h3 class="sub-h tip" title="Visits that came in through a shared link or a game's end credits (?via=…).">📥 ARRIVALS FROM LINKS</h3>
