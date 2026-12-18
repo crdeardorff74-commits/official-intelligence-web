@@ -650,7 +650,10 @@
                     <div class="stat-card"><div class="stat-value">${fi}</div><div class="stat-label">Finished</div>${subBrowsers(fiu)}</div>
                     <div class="stat-card"><div class="stat-value">${sh}</div><div class="stat-label">Shared</div></div>
                     <div class="stat-card">
-                        <div class="stat-value">${sr}% <span style="white-space:nowrap;">→&nbsp;${fr}%</span> <span style="white-space:nowrap;">→&nbsp;${shr}%</span></div>
+                        <!-- 0.85em, same as the Tantro admin page: at full size
+                             the chain wraps to three lines and stretches the whole
+                             row taller (Ryan, 2026-12-18). -->
+                        <div class="stat-value"><span style="font-size:0.85em;">${sr}% <span style="white-space:nowrap;">→&nbsp;${fr}%</span> <span style="white-space:nowrap;">→&nbsp;${shr}%</span></span></div>
                         <div class="stat-label">Start / Finish / Share</div>
                     </div>
                 </div>`;
