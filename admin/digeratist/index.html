@@ -64,12 +64,10 @@
             .panels { flex: 1; min-height: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); align-items: stretch; }
             .panel.col { min-height: 0; overflow: hidden; }
             .panel.col .scroll { max-height: none; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-            .panel.col .sec.third { flex: 0 1 auto; max-height: calc(100% / 3); }
+            .panel.col .sec.third { flex: none; max-height: calc(100% / 3); }
             .panel.col .sec.third .scroll { flex: 0 1 auto; }
-            /* Several short lists: the whole column scrolls, and no list
-               shrinks to nothing inside it (Song Shares did, 2026-12-18). */
-            .panel.links-col, .panel.shares-col { overflow-y: auto; }
-            .panel.col.shares-col .scroll { flex: none; overflow-y: visible; }
+            /* Several lists: the whole column scrolls. */
+            .panel.ratings-col, .panel.shares-col, .panel.links-col { overflow-y: auto; }
         }
         /* Listeners popup (2026-12-06): find and wipe test traffic. */
         .lst-overlay { display: none; position: fixed; inset: 0; z-index: 1000; background: rgba(5, 5, 10, 0.75); backdrop-filter: blur(0.3rem); align-items: center; justify-content: center; }
@@ -124,13 +122,18 @@
 
             <div class="panels">
                 <!-- Four columns that fit one screen on a wide window (Ryan,
-                     2026-12-06): listens | ratings | shares | links + devices. -->
+                     2026-12-06): listens | song shares + ratings | shares | links + devices. -->
                 <div class="panel col">
                     <h3 class="tip" title="A listen counts after 30 seconds of play (or the whole song, if shorter). Same listener + same song within a minute counts once.">🎧 MOST LISTENED</h3>
                     <div id="topListened" class="scroll"></div>
                 </div>
-                <div class="panel col">
-                    <!-- Each rating takes up to a third of the box, then scrolls. -->
+                <div class="panel col ratings-col">
+                    <!-- Each list takes up to a third of the box, then scrolls;
+                         the column scrolls too when all four are long. -->
+                    <div class="sec third">
+                        <h3 class="tip" title="Shares of one song (the &quot;Share&quot; link under the song title). Shares = times someone used a share button for that song. Sharers = how many different people did. Opens = visits that arrived on a link one of those buttons made; other links to a song, such as a blog post's, don't count.">🎵 SONG SHARES</h3>
+                        <div id="songShares" class="scroll"></div>
+                    </div>
                     <div class="sec third">
                         <h3 class="tip" title="Current ratings, all time. Listeners = how many people rate it this way now.">⭐⭐⭐ RATED THREE STARS</h3>
                         <div id="rated3" class="scroll"></div>
@@ -151,8 +154,6 @@
                     <div id="arrivals"></div>
                     <h3 class="sub-h tip" title="Visits from links tagged ?aud=… (e.g. ?aud=fam). The tag sticks to the browser. Each browser counts under the latest ?aud= tag it ever arrived with; untagged browsers are General.">👪 AUDIENCES</h3>
                     <div id="audiences"></div>
-                    <h3 class="sub-h tip" title="Shares of one song (the &quot;Share&quot; link under the song title). Shares = times someone used a share button for that song. Sharers = how many different people did. Opens = visits that arrived on a link one of those buttons made; other links to a song, such as a blog post's, don't count.">🎵 SONG SHARES</h3>
-                    <div id="songShares" class="scroll"></div>
                 </div>
                 <div class="panel col links-col">
                     <h3>🔗 SUNO LINK CLICKS</h3>
