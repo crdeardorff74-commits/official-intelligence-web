@@ -245,10 +245,20 @@ main {
    long write-up) and Word Aloud under it. */
 .play-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: clamp(0.75rem, 1.4vw, 1rem);
 }
-.play-grid .feature { grid-column: 1 / -1; }
+/* The pair under the feature card. Each card is laid out on the pair's own
+   two rows (picture, text), so both text parts are as tall as the longer
+   one, and the shorter one has empty space under it (Ryan, 2026-12-19). */
+.play-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: clamp(0.75rem, 1.4vw, 1rem);
+    row-gap: 0;
+}
+.play-pair .game-card { display: grid; grid-template-rows: subgrid; grid-row: span 2; }
 
 .game-card {
     position: relative;
@@ -576,7 +586,9 @@ footer a:hover { color: var(--g-text); }
 
 /* ── Small screens ──────────────────────────────────────────────────── */
 @media (max-width: 48rem) {
-    .play-grid { grid-template-columns: 1fr; }
+    /* One card per row: each is as tall as its own content again. */
+    .play-pair { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; row-gap: clamp(0.75rem, 1.4vw, 1rem); }
+    .play-pair .game-card { display: flex; grid-row: auto; }
     .blog-post-full { flex-direction: column; align-items: stretch; }
     .blog-post-full .featured-image { width: 100%; }
     .blog-post-full .post-content { flex: none; }
@@ -656,6 +668,11 @@ body.narrow main { max-width: min(46rem, 94vw); }
            it have room for their text (Ryan, 2026-12-19). */
         grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
     }
+    /* The pair's picture row takes the height left over by its text row. */
+    .home .play-pair { min-height: 0; grid-template-rows: minmax(0, 1fr) auto; }
+    /* The picture fills its box without being able to stretch the row. */
+    .home .play-pair .game-card-image { position: relative; overflow: hidden; }
+    .home .play-pair .game-card-image img { position: absolute; inset: 0; }
     .home .game-card { min-height: 0; }
     .home .game-card .game-card-image, .home .game-card.feature .game-card-image { aspect-ratio: auto; flex: 1 1 0; min-height: 0; }
     .home .game-card-content { flex: none; padding: 0.7rem 0.9rem; }
