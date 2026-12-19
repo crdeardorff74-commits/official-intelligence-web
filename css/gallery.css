@@ -316,6 +316,7 @@ main {
     backdrop-filter: blur(0.4rem);
 }
 .status.live { color: var(--g-green); background: rgba(13, 13, 20, 0.75); }
+.status.new { color: var(--g-violet); background: rgba(13, 13, 20, 0.75); }
 .status.coming-soon { position: static; display: inline-block; color: var(--g-violet); background: rgba(139, 92, 246, 0.12); }
 
 .game-card.soon {
