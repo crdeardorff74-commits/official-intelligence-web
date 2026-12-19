@@ -241,11 +241,11 @@ main {
 .section-row .more:hover { text-decoration: underline; }
 
 /* ── Game cards ─────────────────────────────────────────────────────── */
-/* Games: Circuitousness across the top; TANTЯO (wider, it has the long
-   write-up) and Project ??? under it. */
+/* Games: Circuitousness across the top; TANTЯO (a little wider, it has the
+   long write-up) and Word Aloud under it. */
 .play-grid {
     display: grid;
-    grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
     gap: clamp(0.75rem, 1.4vw, 1rem);
 }
 .play-grid .feature { grid-column: 1 / -1; }
@@ -273,7 +273,7 @@ main {
     border-bottom: none;
 }
 .game-card-image img { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; display: block; }
-.game-card.feature .game-card-image { aspect-ratio: 21 / 9; }
+.game-card.feature .game-card-image { aspect-ratio: 26 / 9; }
 /* TANTЯO's screenshot is a tall well: show it whole, scaled to the box's
    height, rather than cropping its top and bottom (Ryan, 2026-12-06). */
 .game-card-image img.fit-whole { object-fit: contain; }
@@ -652,7 +652,9 @@ body.narrow main { max-width: min(46rem, 94vw); }
     .home .play-grid {
         flex: 1 1 0;
         min-height: 0;
-        grid-template-rows: minmax(0, 1.35fr) minmax(0, 1fr);
+        /* Equal rows: Circuitousness gave up height so the two cards under
+           it have room for their text (Ryan, 2026-12-19). */
+        grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
     }
     .home .game-card { min-height: 0; }
     .home .game-card .game-card-image, .home .game-card.feature .game-card-image { aspect-ratio: auto; flex: 1 1 0; min-height: 0; }
