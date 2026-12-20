@@ -116,6 +116,8 @@
                     <div id="arrivals"></div>
                     <h3 class="sub-h tip" title="Spoken answers from real players, all time. Needed a repeat = not understood the first time. Fixed = the player corrected what was heard.">🎙 SPEECH RECOGNITION</h3>
                     <div id="recognition"></div>
+                    <h3 class="sub-h tip" title="Times speech recognition failed and the app fell back to typing, in this period. Error = the browser's own word for it: not-allowed is a blocked microphone, service-not-allowed and network are the browser's speech service, ended-unstarted means it stopped before listening with no reason given. Browser: webview is another app's built-in browser.">🚫 SPEECH FAILURES</h3>
+                    <div id="speechErrors"></div>
                     <h3 class="sub-h">📱 DEVICES</h3>
                     <div id="devices"></div>
                     <h3 class="sub-h">🌐 LANGUAGES</h3>
@@ -236,6 +238,10 @@
             const simple = (rows, head) => table([head, 'Count'], rows.map(r => [esc(r.value), fmt(r.count)]), 'None yet.', ['', 'num']);
             document.getElementById('shares').innerHTML = simple(d.shares_by_platform, 'Platform');
             document.getElementById('arrivals').innerHTML = simple(d.arrivals_by_via, 'Came from');
+            document.getElementById('speechErrors').innerHTML = table(
+                ['Error', 'Browser', 'Times', 'Players'],
+                (d.speech_errors || []).map(r => [esc(r.error), esc(r.browser), fmt(r.count), fmt(r.players)]),
+                'None in this period.', ['', '', 'num', 'num']);
             document.getElementById('devices').innerHTML = simple(d.devices, 'Device');
             document.getElementById('languages').innerHTML = simple(d.languages, 'Language');
 
