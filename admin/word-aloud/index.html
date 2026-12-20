@@ -50,6 +50,11 @@
         .panel .sub-h { margin-top: 1.25rem; }
         h3.tip { cursor: help; }
         .flag { color: #ffaa00; cursor: help; }
+        /* The Microphone view replaces the overview panels when its button is on */
+        .mic-view { display: none; grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); gap: 1.25rem; align-items: start; margin-top: 1rem; overflow-y: auto; min-height: 0; flex: 1; }
+        .mic-view .wide { grid-column: 1 / -1; }
+        .show-mic .mic-view { display: grid; }
+        .show-mic .top-row, .show-mic .panels { display: none; }
         @media (min-width: 75rem) {
             main { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
             #adminContent { flex: 1; min-height: 0; }
@@ -72,6 +77,7 @@
                     <option value="90">Last 90 days</option>
                     <option value="3650">All time</option>
                 </select>
+                <button id="micToggle" class="btn btn-primary" onclick="toggleMicrophone()">🎙 MICROPHONE</button>
                 <button class="btn btn-primary" onclick="load()">↻ REFRESH</button>
                 <a href="/admin" class="btn btn-primary">← BACK TO ADMIN</a>
             </div>
@@ -91,6 +97,21 @@
                     <h3>DAILY PLAYERS <span style="color: var(--text-dim);">(bars)</span></h3>
                     <div id="daily" class="daily"></div>
                     <div class="hint" id="dailyRange"></div>
+                </div>
+            </div>
+
+            <div class="mic-view">
+                <div class="panel">
+                    <h3 class="tip" title="People in this period, each counted once. Percentages of the last four rows are of those who tried to speak. Microphone came on = the browser started listening at least once. An answer was heard = at least one spoken answer was recognized. Never came on = they tried and every attempt failed.">🎙 DOES THE MICROPHONE WORK?</h3>
+                    <div id="micFunnel"></div>
+                </div>
+                <div class="panel">
+                    <h3 class="tip" title="The same counts by system and browser, using each person's latest visit. · app = the installed app. webview = another app's built-in browser. Percentages are of those who tried to speak.">📱 BY SYSTEM AND BROWSER</h3>
+                    <div id="micDevices"></div>
+                </div>
+                <div class="panel wide">
+                    <h3 class="tip" title="Everyone who had a speech failure in this period, newest first (up to 100). Site permission = what the browser said about the microphone when the page opened. Errors: not-allowed-prompt / -denied / -granted is the recognizer being refused, with the site permission at that moment; mic-asked is the Allow microphone button, followed by mic-ok, mic-denied-by-system (the phone has not let the browser use the microphone), mic-dismissed or mic-notallowederror. Ended up = whether speech ever worked for them afterwards.">🚫 WHO IT FAILED FOR</h3>
+                    <div id="micProblems"></div>
                 </div>
             </div>
 
@@ -242,6 +263,7 @@
                 ['Error', 'Browser', 'Times', 'Players'],
                 (d.speech_errors || []).map(r => [esc(r.error), esc(r.browser), fmt(r.count), fmt(r.players)]),
                 'None in this period.', ['', '', 'num', 'num']);
+            renderMicrophone(d.microphone);
             document.getElementById('devices').innerHTML = simple(d.devices, 'Device');
             document.getElementById('languages').innerHTML = simple(d.languages, 'Language');
 
@@ -254,6 +276,38 @@
                 ...Object.entries(g.byAnswerLength).map(([name, v]) => [`Repeat, ${name}`, `${fmt(v.neededRepeat)} of ${fmt(v.spoken)}` + pct(v.neededRepeat, v.spoken)]),
             ];
             document.getElementById('recognition').innerHTML = table(['Measure', 'Count'], rows.map(r => [esc(r[0]), esc(r[1])]), '', ['', 'num']);
+        }
+
+        // Where answering by voice works. People, not page loads, in this period.
+        function renderMicrophone(m) {
+            if (!m) return;
+            const f = m.funnel;
+            const of = (n, total) => fmt(n) + pct(n, total);
+            document.getElementById('micFunnel').innerHTML = table(['Step', 'People'], [
+                ['Opened the app', fmt(f.visitors)],
+                ['Browser has no speech recognition', of(f.no_speech_support, f.visitors)],
+                ['Typed from the start', of(f.typing_only, f.visitors)],
+                ['Tried to speak', of(f.chose_speech, f.visitors)],
+                ['Microphone came on', of(f.mic_live, f.chose_speech)],
+                ['An answer was heard', of(f.heard, f.chose_speech)],
+                ['Microphone never came on', of(f.blocked, f.chose_speech)],
+                ['Switched from speaking to typing', of(f.gave_up, f.chose_speech)],
+            ].map(r => [esc(r[0]), esc(r[1])]), '', ['', 'num']);
+            document.getElementById('micDevices').innerHTML = table(
+                ['System', 'Browser', 'People', 'Tried', 'Mic on', 'Heard', 'Never on'],
+                m.by_device.map(r => [esc(r.os), esc(r.browser) + (r.installed ? ' · app' : ''), fmt(r.visitors),
+                    fmt(r.chose_speech), of(r.mic_live, r.chose_speech), of(r.heard, r.chose_speech), of(r.blocked, r.chose_speech)]),
+                'No visits recorded with device details yet.', ['', '', 'num', 'num', 'num', 'num', 'num']);
+            document.getElementById('micProblems').innerHTML = table(
+                ['Last failure', 'System', 'Browser', 'Model', 'Site permission', 'Errors, in order', 'Ended up', 'Id'],
+                m.problems.map(r => [when(r.at), esc(r.os || '?'), esc(r.browser || '?') + (r.installed ? ' · app' : ''),
+                    esc(r.model || '—'), esc(r.mic_state || '—'), esc(r.errors.join(', ')), esc(r.outcome), esc(r.player)]),
+                'Nobody has had a speech failure in this period.');
+        }
+
+        function toggleMicrophone() {
+            const on = document.getElementById('adminContent').classList.toggle('show-mic');
+            document.getElementById('micToggle').textContent = on ? '← OVERVIEW' : '🎙 MICROPHONE';
         }
 
         function table(head, rows, emptyText, classes) {
