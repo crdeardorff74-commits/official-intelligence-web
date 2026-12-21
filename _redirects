@@ -1,5 +1,10 @@
 # Blog post dynamic routes - serve template for any /blog/slug path
 /blog/*  /blog/post.html  200
 
+# The Word Mentality admin page's address before 2026-12-21 (the app was
+# called Word Aloud). Kept so old bookmarks still open it.
+/admin/word-aloud    /admin/word-mentality/  301
+/admin/word-aloud/*  /admin/word-mentality/  301
+
 # Auth callback (already have this page)
 /auth/callback  /auth/callback/index.html  200
