@@ -209,6 +209,7 @@
             document.getElementById('totals').innerHTML = [
                 card(t.players, 'Players', `answered a word · ${fmt(t.players_all)} all time`),
                 card(t.visitors, 'Visitors', `${fmt(t.visits)} visits · ${fmt(t.installed_visits)} installed`),
+                card(t.untouched_visitors, 'Never touched it', `${fmt(t.untouched_visits)} page loads by programs or people who left at once · not counted as visitors`),
                 card(t.answers, 'Answers', `${fmt(t.answers_all)} all time`),
                 card(t.spoken, 'Spoken', `${fmt(t.typed)} typed`),
                 card(t.timeouts, 'Ran out of time', `${fmt(t.unheard)} never understood`),
