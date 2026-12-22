@@ -125,12 +125,16 @@
                     <div id="words" class="scroll"></div>
                 </div>
                 <div class="panel col">
-                    <h3 class="tip" title="One row per browser (anonymous id), newest first, all time. Aud = the latest ?aud= tag it arrived with.">👤 PLAYERS</h3>
+                    <h3 class="tip" title="One row per browser (anonymous id), newest first, all time. Stayed = how long the page had been open the last time it was left. Pressed = what this browser pressed on the start screen. Both are recorded from app version 0.32. Aud = the latest ?aud= tag it arrived with.">👤 PLAYERS</h3>
                     <div id="players" class="scroll"></div>
                 </div>
                 <div class="panel col side-col">
                     <h3 class="tip" title="Visits from links tagged ?aud=… (e.g. ?aud=fam). The tag sticks to the browser. Each browser counts under the latest ?aud= tag it ever arrived with; untagged browsers are General.">👪 AUDIENCES</h3>
                     <div id="audiences"></div>
+                    <h3 class="sub-h tip" title="How long the page stayed open, one count per browser, in this period. Never touched = a program, or someone who left at once. Looked = touched the page and left without starting. Started = pressed Start or Type instead. Recorded from app version 0.32.">🚪 TIME ON THE PAGE</h3>
+                    <div id="stayed"></div>
+                    <h3 class="sub-h tip" title="What visitors pressed on the start screen, in this period: how many browsers pressed each thing. Text = the words of the screen, not a button. Blank = the empty space around it.">👆 PRESSED ON THE START SCREEN</h3>
+                    <div id="taps"></div>
                     <h3 class="sub-h tip" title="Share-button clicks, by platform.">📤 SHARES</h3>
                     <div id="shares"></div>
                     <h3 class="sub-h tip" title="Visits that came in through a shared link (?via=…).">📥 ARRIVALS FROM LINKS</h3>
@@ -244,12 +248,23 @@
                 'No answers in this period.', ['', 'num', 'num', '', 'num']);
 
             document.getElementById('players').innerHTML = table(
-                ['Last seen', 'First seen', 'Answers', 'None', 'Visits', 'Device', 'Lang', 'Aud', 'Id'],
+                ['Last seen', 'First seen', 'Answers', 'None', 'Visits', 'Stayed', 'Pressed', 'Device', 'Lang', 'Aud', 'Id'],
                 d.players.map(r => [when(r.last), when(r.first), fmt(r.answers), fmt(r.no_answer), fmt(r.visits),
+                    r.stayed == null ? '' : duration(r.stayed), esc((r.tapped || []).map(pressed).join(', ')),
                     esc((r.device || '') + (r.installed ? ' · app' : '')), esc(r.language || ''),
                     aud(r.audience) + (r.via ? ` <span title="First arrived through a ${esc(r.via)} share link" style="cursor:help;">↗</span>` : ''),
                     `<span title="${esc(r.id)}" style="font-family:monospace;">${esc(r.id.slice(0, 8))}</span>`]),
-                'No players yet.', ['dim', 'dim', 'num', 'num', 'num', 'dim', 'dim', '', 'dim']);
+                'No players yet.', ['dim', 'dim', 'num', 'num', 'num', 'num', '', 'dim', 'dim', '', 'dim']);
+
+            const screen = d.start_screen || { stayed: [], taps: [] };
+            document.getElementById('stayed').innerHTML = table(
+                ['Stayed', 'Never touched', 'Looked', 'Started'],
+                screen.stayed.some(r => r.untouched || r.looked || r.started)
+                    ? screen.stayed.map(r => [esc(r.stayed), fmt(r.untouched), fmt(r.looked), fmt(r.started)]) : [],
+                'None yet.', ['', 'num', 'num', 'num']);
+            document.getElementById('taps').innerHTML = table(
+                ['Pressed', 'Visitors'], screen.taps.map(r => [esc(pressed(r.target)), fmt(r.visitors)]),
+                'None yet.', ['', 'num']);
 
             document.getElementById('audiences').innerHTML = table(
                 ['Audience', 'Visitors', 'Visits', 'Players', 'Answers'],
@@ -320,6 +335,13 @@
         }
 
         function fmt(n) { return (n || 0).toLocaleString(); }
+        // Seconds as "8 s" or "2 min"
+        function duration(seconds) { return seconds < 90 ? `${seconds} s` : `${Math.round(seconds / 60)} min`; }
+        // The app's name for something on the start screen, as its button reads
+        function pressed(target) {
+            return ({ start: 'Start', type: 'Type instead', share: 'Share', install: 'Install app',
+                about: 'Made-by link', policy: 'Privacy policy', text: 'Text', blank: 'Blank space' })[target] || target;
+        }
         function esc(text) { const div = document.createElement('div'); div.textContent = text == null ? '' : String(text); return div.innerHTML.replace(/"/g, '&quot;'); }
         function showMessage(text, type) {
             const el = document.getElementById('message');
